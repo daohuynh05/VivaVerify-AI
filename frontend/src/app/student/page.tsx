@@ -38,11 +38,12 @@ export default function StudentPortalPage() {
     }
   }, []);
 
+  const studentId = user?.id;
   React.useEffect(() => {
-    if (!authLoading && user) {
+    if (!authLoading && studentId) {
       void loadWorkspace();
     }
-  }, [authLoading, user, loadWorkspace]);
+  }, [authLoading, studentId, loadWorkspace]);
 
   const handleSessionUpdated = React.useCallback(
     (updated: VivaSessionDetail) => {

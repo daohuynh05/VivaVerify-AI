@@ -72,11 +72,12 @@ export default function LecturerPortalPage() {
     }
   }, []);
 
+  const userId = user?.id;
   React.useEffect(() => {
-    if (!authLoading && user) {
+    if (!authLoading && userId) {
       void loadAssignments();
     }
-  }, [authLoading, user, loadAssignments]);
+  }, [authLoading, userId, loadAssignments]);
 
   React.useEffect(() => {
     if (selectedId) {

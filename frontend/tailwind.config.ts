@@ -38,16 +38,6 @@ const config: Config = {
           DEFAULT: "var(--danger)",
           soft: "var(--danger-surface)",
         },
-        // Keep legacy `vnpt` token temporarily until old demo pages are replaced in Vòng 2-5
-        vnpt: {
-          50: "#eff6ff",
-          100: "#dbeafe",
-          500: "#1d4ed8",
-          600: "#1e40af",
-          700: "#1e3a8a",
-          800: "#172554",
-          900: "#0f172a",
-        },
       },
     },
   },

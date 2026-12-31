@@ -10,11 +10,8 @@ const eslintConfig = [
   }),
   {
     rules: {
-      // Legacy demo pages replaced in Iterations 2-5 still contain `any` and img tags;
-      // keep as warnings during Iteration 1 and tighten to error in Iteration 5.
-      "@typescript-eslint/no-explicit-any": "warn",
+      "@typescript-eslint/no-explicit-any": "error",
       "@next/next/no-img-element": "off",
-      "react-hooks/exhaustive-deps": "warn",
     },
   },
 ];

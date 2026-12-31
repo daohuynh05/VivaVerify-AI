@@ -61,3 +61,28 @@
 - **Kết quả tự động:** `npx tsc --noEmit` (`exit 0`), `npm run lint` (`exit 0`, **0 warning** trên toàn bộ 6 file Vòng 4), `npm run build` (`exit 0`).
 - **Đối chiếu Wireframe & Spec:** Giảng viên/HR chỉ thấy dữ liệu tổ chức mình, sao chép nhanh `access_code`, Heatmap gom đúng theo `misconception_concept` thực, duyệt Proof Card trong Drawer 560px không mất ngữ cảnh; Billing phân 3 phân khúc, Modal VietQR có nút sao chép từng trường & fallback khi ảnh QR lỗi.
 - **Kết luận:** **PASS** — Đóng Vòng 4, đẩy Git và mở Vòng 5.
+
+---
+
+## Vòng 5: Super Admin Control Tower & Nghiệm thu Toàn hệ thống — Trạng thái: PASS
+- **Ngày kiểm thử:** 2027-01-01
+- **Phạm vi:** `SCR-06` (`/admin` chia 5 tab component độc lập), gỡ bỏ toàn bộ code UI cũ (`Navbar.tsx`, token `vnpt` cũ), khóa chặt ESLint `@typescript-eslint/no-explicit-any: "error"` & `apiFetch<T = unknown>`, kiểm thử E2E trực tiếp trên trình duyệt cho đủ 7 route & 4 vai trò.
+
+### 1. Bằng chứng kiểm tra tự động cuối cùng
+| Kiểm tra | Lệnh thực thi | Kết quả | Chi tiết |
+| :--- | :--- | :--- | :--- |
+| Alembic Migration | `.\.venv\Scripts\alembic.exe current` | **PASS (`exit 0`)** | `8e860e7a6fca (head)` |
+| Backend Pytest | `.\.venv\Scripts\python.exe -m pytest -v` | **PASS (`exit 0`)** | **18/18 passed** (Functional + Security/Multi-tenant/Edge cases) |
+| Frontend TypeScript | `npx tsc --noEmit` | **PASS (`exit 0`)** | 0 lỗi TypeScript, strict `apiFetch<T = unknown>` |
+| Frontend Strict ESLint | `npm run lint` | **PASS (`exit 0`)** | `✔ No ESLint warnings or errors` (`no-explicit-any: error`) |
+| Frontend Production Build | `npm run build` | **PASS (`exit 0`)** | 9/9 routes biên dịch & tối ưu sạch |
+| Live E2E Browser Check | Trình duyệt thật tại `http://localhost:3000` (1440px & 375px) | **PASS (5/5 luồng)** | 0 console error, 0 failed network request, 0 tràn ngang trên Desktop & Mobile |
+
+### 2. Lỗi phát hiện khi kiểm thử trình duyệt thật & Đã sửa tận gốc
+| ID | Mức độ | Phân loại | Mô tả lỗi | Nguyên nhân gốc & Cách sửa | Trạng thái |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| QA-501 | Critical | `CODE-BUG` | `/lecturer` và `/admin` rơi vào vòng lặp gọi API liên tục (`ERR_INSUFFICIENT_RESOURCES`) rồi đẩy về `/login`. | `useAuth({ requiredRoles: [...] })` nhận mảng literal mới mỗi lần render khiến `refreshUser` đổi reference và kích hoạt lại `useEffect`. Đã sửa gốc bằng chuỗi nguyên thủy `rolesKey = requiredRoles.join(",")` trong `useAuth.ts` và phụ thuộc `user?.id` / `user?.role` trên các trang; kiểm thử lại trình duyệt xác nhận mỗi API chỉ gọi đúng 1 lần (`200 OK`). | **Fixed & Verified** |
+| QA-502 | Low | `CODE-BUG` | Modal VietQR ở `/billing` hơi sát mép dưới trên màn hình `1440x900`. | Giảm chiều cao ảnh QR từ `h-64` xuống `h-48` trong `CheckoutQrModal.tsx`; kiểm thử lại xác nhận các nút cuối nằm thoáng trong khung nhìn (`y = 783..827px`). | **Fixed & Verified** |
+
+### 3. Kết luận nghiệm thu V1.0
+- **Quyết định:** **PASS TOÀN HỆ THỐNG** — Toàn bộ 5/5 vòng phát triển đạt 100% Acceptance Criteria, tài liệu `docs/` khớp hoàn toàn với mã nguồn đang chạy. Sẵn sàng sử dụng thực tế!

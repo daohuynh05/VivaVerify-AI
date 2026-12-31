@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiFetch, clearAuthSession, getHomeRouteForRole, getStoredUser, getToken, setAuthSession } from "@/lib/api";
+import {
+  apiFetch,
+  clearAuthSession,
+  getHomeRouteForRole,
+  getStoredUser,
+  getToken,
+  setAuthSession,
+} from "@/lib/api";
 import type { UserProfile, UserRole } from "@/types";
 
 interface UseAuthOptions {
@@ -12,6 +19,7 @@ interface UseAuthOptions {
 
 export function useAuth(options: UseAuthOptions = {}) {
   const { requiredRoles, redirectIfUnauthenticated = true } = options;
+  const rolesKey = requiredRoles ? requiredRoles.join(",") : "";
   const router = useRouter();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -31,8 +39,11 @@ export function useAuth(options: UseAuthOptions = {}) {
       const me = await apiFetch<UserProfile>("/api/auth/me");
       setAuthSession(token, me);
       setUser(me);
-      if (requiredRoles && !requiredRoles.includes(me.role)) {
-        router.replace(getHomeRouteForRole(me.role));
+      if (rolesKey) {
+        const allowed = rolesKey.split(",") as UserRole[];
+        if (!allowed.includes(me.role)) {
+          router.replace(getHomeRouteForRole(me.role));
+        }
       }
       return me;
     } catch {
@@ -45,7 +56,7 @@ export function useAuth(options: UseAuthOptions = {}) {
     } finally {
       setLoading(false);
     }
-  }, [redirectIfUnauthenticated, requiredRoles, router]);
+  }, [redirectIfUnauthenticated, rolesKey, router]);
 
   useEffect(() => {
     const cached = getStoredUser();

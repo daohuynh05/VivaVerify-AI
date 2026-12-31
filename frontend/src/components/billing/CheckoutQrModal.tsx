@@ -62,12 +62,12 @@ export function CheckoutQrModal({
     >
       <div className="space-y-5">
         {!imgError ? (
-          <div className="flex justify-center rounded-xl border border-slate-200 bg-canvas p-4">
+          <div className="flex justify-center rounded-xl border border-slate-200 bg-canvas p-3">
             <img
               src={invoice.vietqr_url}
               alt={`Mã VietQR cho ${invoice.transfer_code}`}
               onError={() => setImgError(true)}
-              className="h-64 w-auto rounded-lg object-contain"
+              className="h-48 w-auto rounded-lg object-contain"
             />
           </div>
         ) : (
