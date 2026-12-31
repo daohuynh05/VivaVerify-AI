@@ -34,3 +34,12 @@
 
 ### 4. Kết luận nghiệm thu Vòng 1
 - **Quyết định:** **PASS** — Đóng **Vòng 1 (`Done`)**, sẵn sàng mở **Vòng 2: Landing Page (`taste-skill`), Đăng nhập/Đăng ký & Chứng thư Công khai (`SCR-01`, `SCR-02`, `SCR-07`)**.
+
+---
+
+## Vòng 2: Landing Page (`taste-skill`), Đăng nhập/Đăng ký & Chứng thư Công khai — Trạng thái: PASS
+- **Ngày kiểm thử:** 2027-01-01
+- **Phạm vi:** `SCR-01` (`/`), `SCR-02` (`/login`), `SCR-07` (`/proof/[code]`)
+- **Kết quả tự động:** `npx tsc --noEmit` (`exit 0`), `npm run lint` (`exit 0`, **0 warning** trên toàn bộ file Vòng 2), `npm run build` (`exit 0`, 9/9 routes).
+- **Đối chiếu Wireframe & Spec:** Landing Page tuân thủ `taste-skill` (chống AI slop, bảng đối chiếu thực tế, gắn nhãn rõ mẫu minh họa, tra cứu Chứng thư công khai); `/login` hỗ trợ tự đăng ký GV/HR tạo tổ chức dùng thử 20 lượt Verified; `/proof/[code]` tối ưu `@media print`, sao chép link, hiển thị Public-safe không lộ dữ liệu nhạy cảm.
+- **Kết luận:** **PASS** — Đóng Vòng 2, đẩy Git và mở Vòng 3.

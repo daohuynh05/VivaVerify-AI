@@ -1,224 +1,301 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import * as React from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import Navbar from "@/components/Navbar";
-import { apiFetch } from "@/lib/api";
 import {
-  ShieldCheck,
+  ArrowLeft,
   Award,
-  AlertTriangle,
   CheckCircle2,
-  FileText,
-  Clock,
-  BookOpen,
+  Copy,
+  Printer,
+  ShieldCheck,
+  AlertTriangle,
+  Check,
 } from "lucide-react";
+import { Badge, Button, Card, EmptyState, Skeleton } from "@/components/ui";
+import { apiFetch, ApiError, formatDateVi, formatScore } from "@/lib/api";
+import type { DiagnosisLabel, PublicProofCard } from "@/types";
+
+const DIAGNOSIS_META: Record<
+  DiagnosisLabel,
+  { label: string; tone: "verified" | "warning" | "danger" }
+> = {
+  genuine_mastery: {
+    label: "Làm chủ Kiến thức Thật",
+    tone: "verified",
+  },
+  cognitive_misconception: {
+    label: "Tự làm — Có Ngộ nhận Tư duy",
+    tone: "warning",
+  },
+  surface_ai_copy: {
+    label: "Cảnh báo Sao chép AI Rỗng",
+    tone: "danger",
+  },
+};
+
+const INTEGRITY_META = {
+  high: { label: "Liêm chính cao (Rủi ro thấp)", tone: "verified" as const },
+  medium: { label: "Cần lưu ý (Rủi ro trung bình)", tone: "warning" as const },
+  flagged: { label: "Có cờ cảnh báo — Đề nghị hậu kiểm", tone: "danger" as const },
+};
 
 export default function PublicProofCardPage() {
-  const params = useParams();
-  const code = String(params?.code || "");
-  const [data, setData] = useState<any>(null);
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(true);
+  const params = useParams<{ code?: string }>();
+  const code = String(params?.code || "").trim();
 
-  useEffect(() => {
-    if (!code) return;
-    apiFetch(`/api/viva/proof/${code}`)
-      .then(setData)
-      .catch((e) => setError(e.message))
+  const [proof, setProof] = React.useState<PublicProofCard | null>(null);
+  const [loading, setLoading] = React.useState(true);
+  const [error, setError] = React.useState("");
+  const [copied, setCopied] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!code) {
+      setError("Mã Chứng thư không hợp lệ.");
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError("");
+    apiFetch<PublicProofCard>(`/api/viva/proof/${encodeURIComponent(code)}`)
+      .then((res) => setProof(res))
+      .catch((err) => {
+        setError(
+          err instanceof ApiError
+            ? err.detail
+            : "Không thể tra cứu Chứng thư vào lúc này."
+        );
+      })
       .finally(() => setLoading(false));
   }, [code]);
 
-  const diagMap: Record<string, { label: string; cls: string }> = {
-    genuine_mastery: {
-      label: "Làm chủ Kiến thức Thật (Genuine Mastery)",
-      cls: "bg-emerald-100 text-emerald-800 border-emerald-200",
-    },
-    cognitive_misconception: {
-      label: "Tự làm nhưng có Ngộ nhận Tư duy",
-      cls: "bg-amber-100 text-amber-800 border-amber-200",
-    },
-    surface_ai_copy: {
-      label: "Cảnh báo Sao chép AI Rỗng",
-      cls: "bg-rose-100 text-rose-800 border-rose-200",
-    },
+  const handleCopyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // ignore clipboard restrictions
+    }
   };
 
-  return (
-    <div className="min-h-screen bg-slate-50">
-      <Navbar />
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6">
-        {loading ? (
-          <div className="rounded-2xl border border-slate-200 bg-white p-12 text-center text-slate-500">
-            Đang xác thực Chứng thư Năng lực trên máy chủ...
-          </div>
-        ) : error ? (
-          <div className="rounded-2xl border border-rose-200 bg-rose-50 p-8 text-center text-rose-700">
-            <AlertTriangle className="mx-auto h-10 w-10 mb-2" />
-            <h2 className="text-lg font-bold">Không tìm thấy Chứng thư</h2>
-            <p className="text-sm mt-1">{error}</p>
-          </div>
-        ) : (
-          <div className="space-y-6">
-            {/* Certificate Header */}
-            <div className="rounded-2xl bg-gradient-to-br from-vnpt-800 to-vnpt-600 p-6 sm:p-8 text-white shadow-lg">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-sky-200">
-                    <ShieldCheck className="h-4 w-4" />
-                    CHỨNG THƯ XÁC THỰC NĂNG LỰC • COMPETENCY PROOF CARD
-                  </div>
-                  <h1 className="mt-3 text-2xl sm:text-3xl font-extrabold">
-                    {data.student_name}{" "}
-                    {data.student_code && (
-                      <span className="text-lg font-normal text-sky-200">
-                        ({data.student_code})
-                      </span>
-                    )}
-                  </h1>
-                  <p className="mt-1 text-sm text-sky-100">
-                    {data.course_code} — {data.assignment_title}
-                  </p>
-                </div>
+  const finalScore = proof?.lecturer_final_score ?? proof?.overall_score;
+  const diag = proof?.diagnosis_label ? DIAGNOSIS_META[proof.diagnosis_label] : null;
+  const integrity = proof ? INTEGRITY_META[proof.integrity_level] : null;
 
-                <div className="rounded-2xl bg-white/15 px-5 py-3 text-center backdrop-blur">
-                  <p className="text-[11px] uppercase tracking-wider text-sky-200">
-                    Điểm Xác thực
-                  </p>
-                  <p className="text-3xl font-extrabold">
-                    {data.lecturer_final_score ?? data.overall_score ?? "—"}
-                    <span className="text-base font-normal">/10</span>
-                  </p>
-                  <p className="text-[11px] text-emerald-300 font-semibold mt-0.5">
-                    {data.lecturer_approved
-                      ? "✓ Giảng viên / HR đã duyệt"
-                      : "Điểm đề xuất AI"}
-                  </p>
+  return (
+    <div className="min-h-screen bg-canvas">
+      <header className="border-b border-slate-200 bg-surface no-print">
+        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between gap-3 px-4 sm:px-6">
+          <Link
+            href="/"
+            className="inline-flex min-h-[40px] items-center gap-2 text-sm font-medium text-ink-secondary hover:text-ink-primary"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+            Trang chủ & Tra cứu khác
+          </Link>
+          {proof && (
+            <div className="flex items-center gap-2">
+              <Button variant="secondary" size="sm" onClick={() => void handleCopyLink()}>
+                {copied ? (
+                  <>
+                    <Check className="h-4 w-4 text-verified" aria-hidden="true" />
+                    Đã sao chép
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                    Sao chép liên kết
+                  </>
+                )}
+              </Button>
+              <Button variant="primary" size="sm" onClick={() => window.print()}>
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                In chứng thư
+              </Button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+        {loading ? (
+          <Card padding="lg" className="space-y-4">
+            <Skeleton className="h-7 w-64" />
+            <Skeleton className="h-5 w-48" />
+            <div className="grid gap-4 sm:grid-cols-2 pt-4">
+              <Skeleton className="h-24 w-full" />
+              <Skeleton className="h-24 w-full" />
+            </div>
+            <Skeleton className="h-32 w-full" />
+          </Card>
+        ) : error || !proof ? (
+          <EmptyState
+            icon={<AlertTriangle className="h-5 w-5 text-danger" />}
+            title="Không tìm thấy Chứng thư Năng lực"
+            description={
+              error ||
+              "Kiểm tra lại từng ký tự trong mã Chứng thư hoặc quay về trang chủ để tra cứu mã khác."
+            }
+            action={
+              <Link
+                href="/"
+                className="inline-flex min-h-[44px] items-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover"
+              >
+                Quay về tra cứu
+              </Link>
+            }
+          />
+        ) : (
+          <article className="rounded-2xl border border-slate-300 bg-surface p-6 shadow-sm sm:p-10">
+            {/* Certificate Header */}
+            <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-6 sm:flex-row sm:items-start">
+              <div>
+                <div className="inline-flex items-center gap-2 text-brand">
+                  <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                  <span className="text-xs font-semibold uppercase tracking-wider">
+                    VivaVerify AI · Chứng thư Xác thực Năng lực Thật
+                  </span>
                 </div>
+                <h1 className="mt-2 text-2xl font-bold text-ink-primary sm:text-3xl">
+                  {proof.student_name}
+                </h1>
+                <p className="mt-1 text-sm text-ink-secondary">
+                  {proof.organization_name}
+                  {proof.student_code ? ` · Mã SV/UV: ${proof.student_code}` : ""}
+                </p>
               </div>
 
-              <div className="mt-6 flex flex-wrap items-center gap-3 text-xs">
-                <span className="rounded-lg bg-slate-950/30 px-3 py-1.5 font-mono">
-                  Mã: {data.proof_card_code}
+              <div className="flex flex-col items-start gap-2 sm:items-end">
+                <span className="rounded-lg border border-slate-200 bg-canvas px-3 py-1.5 font-mono text-sm font-semibold text-ink-primary">
+                  {proof.proof_card_code}
                 </span>
-                <span className="rounded-lg bg-slate-950/30 px-3 py-1.5">
-                  eKYC Liveness:{" "}
-                  {data.ekyc_verified
-                    ? `Đạt (${Math.round((data.ekyc_score || 0.97) * 100)}%)`
-                    : "Chưa xác thực"}
-                </span>
-                <span className="rounded-lg bg-slate-950/30 px-3 py-1.5">
-                  Rủi ro gian lận: {Math.round(data.anti_cheat_risk_score)}/100
-                </span>
-                <span className="rounded-lg bg-slate-950/30 px-3 py-1.5">
-                  Tài liệu: {data.document_filename}
+                {proof.lecturer_approved ? (
+                  <Badge tone="verified">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Đã được Giảng viên / HR duyệt
+                  </Badge>
+                ) : (
+                  <Badge tone="warning">Chờ Giảng viên / HR xác nhận cuối</Badge>
+                )}
+                <span className="text-xs text-ink-muted">
+                  Hoàn tất: {formatDateVi(proof.completed_at)}
                 </span>
               </div>
             </div>
 
-            {/* Diagnosis & Summary */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <Award className="h-5 w-5 text-vnpt-600" />
-                  Kết luận Chẩn đoán Socratic
-                </h2>
-                {data.diagnosis_label && diagMap[data.diagnosis_label] && (
-                  <span
-                    className={`rounded-full border px-3 py-1 text-xs font-bold ${
-                      diagMap[data.diagnosis_label].cls
-                    }`}
-                  >
-                    {diagMap[data.diagnosis_label].label}
-                  </span>
-                )}
+            {/* Key Assessment Metrics */}
+            <div className="mt-6 grid gap-4 sm:grid-cols-3">
+              <div className="rounded-xl border border-slate-200 bg-canvas p-4">
+                <p className="text-xs font-medium text-ink-muted">Điểm xác thực</p>
+                <p className="mt-1 font-mono text-3xl font-bold tabular-nums text-ink-primary">
+                  {formatScore(finalScore)}
+                  <span className="text-base font-normal text-ink-muted"> / 10</span>
+                </p>
+                {proof.lecturer_final_score !== null &&
+                  proof.lecturer_final_score !== undefined && (
+                    <p className="mt-1 text-xs text-verified">
+                      Điểm chốt bởi Giảng viên (AI đề xuất: {formatScore(proof.overall_score)})
+                    </p>
+                  )}
               </div>
-              <p className="text-sm text-slate-700 leading-relaxed">
-                {data.summary_text}
-              </p>
-              {data.lecturer_comment && (
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-sm text-emerald-900">
-                  <strong>Nhận xét từ Giảng viên / Hội đồng:</strong>{" "}
-                  {data.lecturer_comment}
+
+              <div className="rounded-xl border border-slate-200 bg-canvas p-4">
+                <p className="text-xs font-medium text-ink-muted">Chẩn đoán tư duy</p>
+                <div className="mt-2">
+                  {diag ? (
+                    <Badge tone={diag.tone}>{diag.label}</Badge>
+                  ) : (
+                    <Badge tone="neutral">Đang tổng hợp</Badge>
+                  )}
+                </div>
+                <p className="mt-2 text-xs text-ink-secondary">
+                  Chế độ: {proof.mode === "verified" ? "Verified Viva" : "Mock Viva"} ·{" "}
+                  {proof.turns_count} lượt hỏi
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-canvas p-4">
+                <p className="text-xs font-medium text-ink-muted">Trạng thái liêm chính</p>
+                <div className="mt-2">
+                  {integrity && <Badge tone={integrity.tone}>{integrity.label}</Badge>}
+                </div>
+                <p className="mt-2 text-xs text-ink-secondary">
+                  Camera & Đồng thuận NĐ 13: {proof.ekyc_verified ? "Đã xác nhận" : "Ghi nhận cơ bản"}
+                </p>
+              </div>
+            </div>
+
+            {/* Course & Summary */}
+            <div className="mt-6 rounded-xl border border-slate-200 bg-canvas p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Award className="h-4 w-4 text-brand" aria-hidden="true" />
+                <span className="font-mono text-xs font-semibold text-brand">
+                  {proof.course_code}
+                </span>
+                <span className="text-sm font-semibold text-ink-primary">
+                  {proof.assignment_title}
+                </span>
+              </div>
+              {proof.summary_text && (
+                <p className="mt-3 text-sm leading-relaxed text-ink-secondary">
+                  {proof.summary_text}
+                </p>
+              )}
+              {proof.lecturer_comment && (
+                <div className="mt-4 border-t border-slate-200 pt-3">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
+                    Nhận xét của Giảng viên / Hội đồng
+                  </p>
+                  <p className="mt-1 text-sm text-ink-primary">{proof.lecturer_comment}</p>
                 </div>
               )}
             </div>
 
             {/* Rubric Breakdown */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                Bảng điểm chi tiết theo Rubric Dẫn chứng
-              </h2>
-              <div className="space-y-3">
-                {(data.rubric_scores || []).map((r: any, idx: number) => (
-                  <div
-                    key={idx}
-                    className="rounded-xl border border-slate-100 bg-slate-50 p-4"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="text-sm font-bold text-slate-800">
-                        {r.criterion}
-                      </span>
-                      <span className="rounded-lg bg-vnpt-600 px-2.5 py-1 text-xs font-bold text-white">
-                        {r.score}/10
-                      </span>
-                    </div>
-                    <p className="mt-1.5 text-xs text-slate-600">{r.evidence}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* Q&A Evidence Transcript */}
-            {data.turns?.length > 0 && (
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                <h2 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <BookOpen className="h-5 w-5 text-vnpt-600" />
-                  Bằng chứng Hỏi xoáy Bẻ lái Giả định ({data.turns.length} lượt)
+            {proof.rubric_scores.length > 0 && (
+              <div className="mt-6">
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">
+                  Chi tiết điểm theo tiêu chí Rubric
                 </h2>
-                <div className="space-y-4">
-                  {data.turns.map((t: any) => (
+                <div className="mt-3 space-y-3">
+                  {proof.rubric_scores.map((r, idx) => (
                     <div
-                      key={t.id}
-                      className="rounded-xl border border-slate-200 p-4 space-y-2"
+                      key={`${r.criterion}-${idx}`}
+                      className="rounded-lg border border-slate-200 bg-surface p-4"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                        <span className="font-bold text-vnpt-700">
-                          Câu {t.turn_index} • {t.question_type} (Trang{" "}
-                          {t.citation_page})
-                        </span>
-                        <span className="flex items-center gap-2 text-slate-500">
-                          <Clock className="h-3.5 w-3.5" /> Phản xạ:{" "}
-                          {(t.response_latency_ms / 1000).toFixed(1)}s • Điểm:{" "}
-                          <strong className="text-slate-900">
-                            {t.turn_score ?? "—"}/10
-                          </strong>
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm font-medium text-ink-primary">
+                          {r.criterion}{" "}
+                          <span className="text-xs text-ink-muted">({r.weight}%)</span>
+                        </p>
+                        <span className="font-mono text-sm font-semibold tabular-nums text-ink-primary">
+                          {formatScore(r.score)} / 10
                         </span>
                       </div>
-                      <p className="text-xs italic text-slate-500 bg-slate-50 p-2 rounded-lg border border-slate-100 flex items-start gap-1.5">
-                        <FileText className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                        Trích dẫn gốc: &ldquo;{t.citation_quote}&rdquo;
-                      </p>
-                      <p className="text-sm font-semibold text-slate-900">
-                        AI hỏi: {t.question_text}
-                      </p>
-                      <p className="text-sm text-slate-700 bg-blue-50/60 p-3 rounded-lg">
-                        <strong>Trả lời:</strong> {t.student_answer}
-                      </p>
-                      {t.ai_feedback && (
-                        <p className="text-xs text-slate-600">
-                          <strong>Đánh giá:</strong> {t.ai_feedback}
-                        </p>
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+                        <div
+                          className="h-full rounded-full bg-brand"
+                          style={{ width: `${Math.min(100, Math.max(0, r.score * 10))}%` }}
+                        />
+                      </div>
+                      {r.evidence && (
+                        <p className="mt-2 text-xs text-ink-secondary">{r.evidence}</p>
                       )}
                     </div>
                   ))}
                 </div>
               </div>
             )}
-          </div>
+
+            <footer className="mt-8 border-t border-slate-200 pt-4 text-xs text-ink-muted">
+              Chứng thư này được cấp bởi hệ thống VivaVerify AI. Theo Nghị định 13/2023/NĐ-CP,
+              trang công khai chỉ hiển thị kết quả xác thực năng lực và không công khai nội dung bài nộp thô hay thông tin liên hệ cá nhân.
+            </footer>
+          </article>
         )}
-      </div>
+      </main>
     </div>
   );
 }
