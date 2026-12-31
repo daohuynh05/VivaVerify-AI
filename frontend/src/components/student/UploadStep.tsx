@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { FileText, KeyRound, Sparkles, Upload } from "lucide-react";
+import { Check, FileText, KeyRound, Sparkles, Upload, X } from "lucide-react";
 import { Alert, Badge, Button, Card } from "@/components/ui";
 import { apiFetch, ApiError } from "@/lib/api";
 import type { AssignmentItem, VivaMode, VivaSessionDetail } from "@/types";
@@ -38,13 +38,17 @@ export function UploadStep({
   const [mode, setMode] = React.useState<VivaMode>("mock");
   const [inputTab, setInputTab] = React.useState<"file" | "text">("file");
   const [file, setFile] = React.useState<File | null>(null);
+  const [isDragging, setIsDragging] = React.useState(false);
   const [pastedText, setPastedText] = React.useState("");
   const [groupRole, setGroupRole] = React.useState("");
   const [creating, setCreating] = React.useState(false);
   const [error, setError] = React.useState<{ status?: number; message: string } | null>(null);
 
   React.useEffect(() => {
-    if (assignments.length > 0 && (selectedId === null || !assignments.some((a) => a.id === selectedId))) {
+    if (
+      assignments.length > 0 &&
+      (selectedId === null || !assignments.some((a) => a.id === selectedId))
+    ) {
       setSelectedId(assignments[0].id);
     }
   }, [assignments, selectedId]);
@@ -93,7 +97,9 @@ export function UploadStep({
       return;
     }
     if (inputTab === "file" && !file) {
-      setError({ message: "Vui lòng chọn tệp PDF/TXT/Markdown hoặc chuyển sang tab Dán văn bản." });
+      setError({
+        message: "Vui lòng chọn tệp PDF/TXT/Markdown hoặc chuyển sang tab Dán văn bản.",
+      });
       return;
     }
     if (inputTab === "text" && pastedText.trim().length < 20) {
@@ -101,7 +107,10 @@ export function UploadStep({
       return;
     }
     if (file && file.size > 10 * 1024 * 1024) {
-      setError({ status: 413, message: "Tệp tải lên vượt quá 10MB. Hãy nén tệp PDF hoặc dán trực tiếp văn bản." });
+      setError({
+        status: 413,
+        message: "Tệp tải lên vượt quá 10MB. Hãy nén tệp PDF hoặc dán trực tiếp văn bản.",
+      });
       return;
     }
 
@@ -133,60 +142,78 @@ export function UploadStep({
     }
   };
 
+  const handleDrop = (e: React.DragEvent<HTMLLabelElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const dropped = e.dataTransfer.files?.[0];
+    if (dropped) setFile(dropped);
+  };
+
   return (
-    <Card padding="lg">
-      <div className="border-b border-slate-200 pb-4">
-        <h2 className="text-lg font-bold text-ink-primary">Bắt đầu phiên vấn đáp mới</h2>
-        <p className="mt-1 text-sm text-ink-secondary">
-          Chọn học phần, tải bài nộp (tối đa 10MB) để hệ thống bóc tách trích dẫn và sinh câu hỏi đầu tiên.
+    <Card variant="elevated" padding="none" className="overflow-hidden">
+      <div className="border-b border-slate-200/90 bg-canvas/60 px-6 py-4">
+        <h2 className="text-base font-bold tracking-tight text-ink-primary">
+          Khởi tạo phiên vấn đáp mới
+        </h2>
+        <p className="mt-0.5 text-xs text-ink-secondary">
+          Chọn học phần, chế độ thi và nộp tệp báo cáo (tối đa 10MB) để hệ thống trích xuất luận điểm.
         </p>
       </div>
 
-      {error && (
-        <Alert
-          tone="error"
-          className="mt-4"
-          action={
-            error.status === 402 ? (
-              <Link
-                href="/billing"
-                className="inline-flex min-h-[36px] items-center rounded-md bg-brand px-3 text-xs font-medium text-white hover:bg-brand-hover"
-              >
-                Mở trang Gói cước
-              </Link>
-            ) : undefined
-          }
-        >
-          {error.message}
-        </Alert>
-      )}
+      <form onSubmit={(e) => void handleCreateSession(e)} className="divide-y divide-slate-200/80">
+        {error && (
+          <div className="px-6 py-4">
+            <Alert
+              tone="error"
+              action={
+                error.status === 402 ? (
+                  <Link
+                    href="/billing"
+                    className="inline-flex min-h-[36px] items-center rounded-md bg-brand px-3 text-xs font-medium text-white hover:bg-brand-hover"
+                  >
+                    Mở trang Gói cước
+                  </Link>
+                ) : undefined
+              }
+            >
+              {error.message}
+            </Alert>
+          </div>
+        )}
 
-      <form onSubmit={(e) => void handleCreateSession(e)} className="mt-5 space-y-5">
-        {/* Step 1: Assignment Selection + Access Code Lookup */}
-        <div>
-          <label htmlFor="assignmentSelect" className="block text-sm font-medium text-ink-primary">
-            1. Chọn học phần / bài kiểm tra
-          </label>
+        {/* Section 1: Assignment & Access Code */}
+        <div className="space-y-3 px-6 py-5">
+          <div className="flex items-center justify-between gap-2">
+            <label htmlFor="assignmentSelect" className="text-sm font-semibold text-ink-primary">
+              Học phần / Bài kiểm tra
+            </label>
+            {selectedAssignment && (
+              <span className="font-mono text-xs tabular-nums text-ink-muted">
+                {selectedAssignment.max_questions} câu · {selectedAssignment.time_limit_minutes} phút
+              </span>
+            )}
+          </div>
+
           {assignments.length > 0 ? (
             <select
               id="assignmentSelect"
               value={selectedId ?? ""}
               onChange={(e) => setSelectedId(Number(e.target.value))}
-              className="mt-1.5 min-h-[44px] w-full rounded-lg border border-slate-300 bg-surface px-3.5 text-sm text-ink-primary focus:border-brand focus:outline-none"
+              className="min-h-[44px] w-full max-w-full min-w-0 truncate rounded-lg border border-slate-300 bg-surface px-3.5 text-sm font-medium text-ink-primary transition-shadow focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             >
               {assignments.map((a) => (
                 <option key={a.id} value={a.id}>
-                  [{a.course_code}] {a.title} ({a.max_questions} câu · {a.time_limit_minutes} phút)
+                  [{a.course_code}] {a.title}
                 </option>
               ))}
             </select>
           ) : (
-            <p className="mt-1.5 rounded-lg border border-dashed border-slate-300 bg-canvas px-3.5 py-3 text-sm text-ink-secondary">
-              Chưa có học phần sẵn trong tổ chức của bạn. Nhập mã truy cập từ giảng viên ở bên dưới.
+            <p className="rounded-lg border border-dashed border-slate-300 bg-canvas px-3.5 py-3 text-sm text-ink-secondary">
+              Chưa có học phần sẵn trong tổ chức của bạn. Nhập mã truy cập từ giảng viên bên dưới.
             </p>
           )}
 
-          <div className="mt-2.5 flex flex-col gap-2 sm:flex-row">
+          <div className="flex flex-col gap-2 sm:flex-row">
             <div className="relative flex-1">
               <KeyRound
                 className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
@@ -196,8 +223,8 @@ export function UploadStep({
                 type="text"
                 value={accessCode}
                 onChange={(e) => setAccessCode(e.target.value)}
-                placeholder="Có mã lớp riêng? Nhập access code (vd: INT440-A1B2)"
-                className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-canvas pl-9 pr-3 font-mono text-xs text-ink-primary placeholder:font-sans placeholder:text-ink-muted focus:border-brand focus:outline-none"
+                placeholder="Có mã lớp riêng? Nhập mã truy cập (vd: INT440-A1B2)"
+                className="min-h-[42px] w-full rounded-lg border border-slate-300 bg-canvas pl-9 pr-3 font-mono text-xs text-ink-primary placeholder:font-sans placeholder:text-ink-muted focus:border-brand focus:bg-surface focus:outline-none focus:ring-2 focus:ring-brand/15"
               />
             </div>
             <Button
@@ -212,54 +239,70 @@ export function UploadStep({
           </div>
         </div>
 
-        {/* Step 2: Mode Selection */}
-        <div>
-          <span className="block text-sm font-medium text-ink-primary">2. Chế độ vấn đáp</span>
-          <div className="mt-2 grid gap-3 sm:grid-cols-2">
+        {/* Section 2: Mode Selection */}
+        <div className="space-y-3 px-6 py-5">
+          <span className="block text-sm font-semibold text-ink-primary">Chế độ vấn đáp</span>
+          <div className="grid gap-3 sm:grid-cols-2">
             <button
               type="button"
               disabled={selectedAssignment ? !selectedAssignment.allow_mock : false}
               onClick={() => setMode("mock")}
-              className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+              className={`rounded-xl border p-4 text-left transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
                 mode === "mock"
-                  ? "border-brand bg-blue-50/70"
-                  : "border-slate-200 bg-surface hover:bg-subtle"
+                  ? "border-brand bg-blue-50/70 ring-1 ring-brand/20"
+                  : "border-slate-200 bg-surface hover:border-slate-300 hover:bg-canvas"
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-ink-primary">Luyện tập (Mock Viva)</span>
-                <Badge tone="brand">Tự luyện</Badge>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-ink-primary">
+                  Luyện tập (Mock)
+                </span>
+                {mode === "mock" ? (
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand text-white">
+                    <Check className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <Badge tone="brand">Tự luyện</Badge>
+                )}
               </div>
-              <p className="mt-1 text-xs text-ink-secondary">
-                Nhận phản hồi & phản ví dụ Socratic ngay sau mỗi câu, không tính điểm chính thức.
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
+                Nhận phản hồi và phản ví dụ Socratic ngay sau mỗi câu, không tính điểm chính thức.
               </p>
             </button>
 
             <button
               type="button"
               onClick={() => setMode("verified")}
-              className={`rounded-xl border p-3.5 text-left transition-colors cursor-pointer ${
+              className={`rounded-xl border p-4 text-left transition-all cursor-pointer ${
                 mode === "verified"
-                  ? "border-verified bg-emerald-50/70"
-                  : "border-slate-200 bg-surface hover:bg-subtle"
+                  ? "border-verified bg-emerald-50/70 ring-1 ring-verified/20"
+                  : "border-slate-200 bg-surface hover:border-slate-300 hover:bg-canvas"
               }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-ink-primary">Thi xác thực (Verified)</span>
-                <Badge tone="verified">Cấp Chứng thư</Badge>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold text-ink-primary">
+                  Thi xác thực (Verified)
+                </span>
+                {mode === "verified" ? (
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-verified text-white">
+                    <Check className="h-3 w-3" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <Badge tone="verified">Chứng thư</Badge>
+                )}
               </div>
-              <p className="mt-1 text-xs text-ink-secondary">
-                Yêu cầu đồng thuận NĐ 13 + kiểm tra camera; gửi về Giảng viên / HR duyệt Proof Card.
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
+                Yêu cầu đồng thuận NĐ 13 và camera; gửi về Giảng viên hoặc HR duyệt Proof Card.
               </p>
             </button>
           </div>
         </div>
 
-        {/* Step 3: Optional Group Role */}
+        {/* Optional Group Role */}
         {selectedAssignment?.is_group && (
-          <div>
-            <label htmlFor="groupRole" className="block text-sm font-medium text-ink-primary">
-              3. Phần việc phụ trách trong nhóm (Cross-Viva)
+          <div className="space-y-2 px-6 py-5">
+            <label htmlFor="groupRole" className="block text-sm font-semibold text-ink-primary">
+              Phần việc phụ trách trong nhóm (Cross-Viva)
             </label>
             <input
               id="groupRole"
@@ -267,23 +310,25 @@ export function UploadStep({
               value={groupRole}
               onChange={(e) => setGroupRole(e.target.value)}
               placeholder="Ví dụ: Xây dựng pipeline tiền xử lý SMOTE và API FastAPI..."
-              className="mt-1.5 min-h-[44px] w-full rounded-lg border border-slate-300 bg-surface px-3.5 text-sm text-ink-primary focus:border-brand focus:outline-none"
+              className="min-h-[44px] w-full rounded-lg border border-slate-300 bg-surface px-3.5 text-sm text-ink-primary focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
             />
           </div>
         )}
 
-        {/* Step 4: Upload File or Paste Text */}
-        <div>
+        {/* Section 3: Submission Upload or Paste */}
+        <div className="space-y-3 px-6 py-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-medium text-ink-primary">
-              {selectedAssignment?.is_group ? "4." : "3."} Nộp bài báo cáo / mã nguồn
+            <span className="text-sm font-semibold text-ink-primary">
+              Bài báo cáo / Mã nguồn nộp
             </span>
             <div className="inline-flex rounded-lg bg-subtle p-0.5 text-xs">
               <button
                 type="button"
                 onClick={() => setInputTab("file")}
-                className={`rounded-md px-3 py-1.5 font-medium cursor-pointer ${
-                  inputTab === "file" ? "bg-surface text-ink-primary shadow-sm" : "text-ink-secondary"
+                className={`min-h-[32px] rounded-md px-3 font-medium transition-colors cursor-pointer ${
+                  inputTab === "file"
+                    ? "bg-surface text-ink-primary shadow-sm"
+                    : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 Tải tệp (PDF/TXT/Code)
@@ -291,8 +336,10 @@ export function UploadStep({
               <button
                 type="button"
                 onClick={() => setInputTab("text")}
-                className={`rounded-md px-3 py-1.5 font-medium cursor-pointer ${
-                  inputTab === "text" ? "bg-surface text-ink-primary shadow-sm" : "text-ink-secondary"
+                className={`min-h-[32px] rounded-md px-3 font-medium transition-colors cursor-pointer ${
+                  inputTab === "text"
+                    ? "bg-surface text-ink-primary shadow-sm"
+                    : "text-ink-secondary hover:text-ink-primary"
                 }`}
               >
                 Dán văn bản
@@ -301,37 +348,75 @@ export function UploadStep({
           </div>
 
           {inputTab === "file" ? (
-            <label className="mt-2 flex min-h-[120px] flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-canvas px-4 py-6 text-center hover:border-brand cursor-pointer transition-colors">
-              <Upload className="h-5 w-5 text-brand" aria-hidden="true" />
-              <span className="mt-2 text-sm font-medium text-ink-primary">
-                {file ? file.name : "Chọn tệp PDF, TXT, Markdown hoặc mã nguồn"}
-              </span>
-              <span className="mt-1 text-xs text-ink-muted">
-                {file
-                  ? `${(file.size / 1024).toFixed(1)} KB · Bấm để đổi tệp khác`
-                  : "Tối đa 10MB · PDF cần có lớp văn bản (không phải ảnh scan)"}
-              </span>
-              <input
-                type="file"
-                accept=".pdf,.txt,.md,.py,.ts,.tsx,.js,.jsx,.json,.csv"
-                className="sr-only"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              />
-            </label>
+            file ? (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/50 px-4 py-3.5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white">
+                    <FileText className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-ink-primary">
+                      {file.name}
+                    </p>
+                    <p className="font-mono text-xs tabular-nums text-ink-muted">
+                      {(file.size / 1024).toFixed(1)} KB · Sẵn sàng trích xuất
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFile(null)}
+                  aria-label="Gỡ tệp đã chọn"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-ink-secondary hover:bg-white hover:text-danger cursor-pointer"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            ) : (
+              <label
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+                className={`flex min-h-[128px] flex-col items-center justify-center rounded-xl border border-dashed px-4 py-6 text-center transition-colors cursor-pointer ${
+                  isDragging
+                    ? "border-brand bg-blue-50/70"
+                    : "border-slate-300 bg-canvas hover:border-brand hover:bg-blue-50/30"
+                }`}
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-surface text-brand shadow-sm">
+                  <Upload className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="mt-2.5 text-sm font-semibold text-ink-primary">
+                  Kéo thả tệp vào đây hoặc bấm để chọn
+                </span>
+                <span className="mt-1 text-xs text-ink-muted">
+                  Hỗ trợ PDF, TXT, Markdown, mã nguồn · Tối đa 10MB (PDF cần có lớp chữ)
+                </span>
+                <input
+                  type="file"
+                  accept=".pdf,.txt,.md,.py,.ts,.tsx,.js,.jsx,.json,.csv"
+                  className="sr-only"
+                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                />
+              </label>
+            )
           ) : (
-            <div className="mt-2">
+            <div>
               <textarea
                 rows={6}
                 value={pastedText}
                 onChange={(e) => setPastedText(e.target.value)}
                 placeholder="Dán nội dung báo cáo, số liệu thực nghiệm hoặc đoạn mã nguồn..."
-                className="w-full rounded-xl border border-slate-300 bg-surface p-3.5 text-sm text-ink-primary focus:border-brand focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-surface p-3.5 text-sm leading-relaxed text-ink-primary transition-shadow focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15"
               />
               {mode === "mock" && (
                 <button
                   type="button"
                   onClick={() => setPastedText(SAMPLE_MOCK_REPORT)}
-                  className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline cursor-pointer"
+                  className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-brand hover:underline cursor-pointer"
                 >
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   Điền nhanh báo cáo mẫu để thử chế độ Mock
@@ -341,12 +426,14 @@ export function UploadStep({
           )}
         </div>
 
-        <Button type="submit" size="lg" loading={creating} className="w-full">
-          <FileText className="h-4 w-4" aria-hidden="true" />
-          {creating
-            ? "Đang bóc tách trích dẫn & tạo câu hỏi đầu tiên..."
-            : "Tạo phiên & Sinh câu hỏi đầu tiên"}
-        </Button>
+        <div className="bg-canvas/50 px-6 py-4">
+          <Button type="submit" size="lg" loading={creating} className="w-full">
+            <FileText className="h-4 w-4" aria-hidden="true" />
+            {creating
+              ? "Đang bóc tách trích dẫn & tạo câu hỏi đầu tiên..."
+              : "Tạo phiên & Sinh câu hỏi đầu tiên"}
+          </Button>
+        </div>
       </form>
     </Card>
   );

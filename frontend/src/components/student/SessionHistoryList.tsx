@@ -19,37 +19,48 @@ export function SessionHistoryList({
   onSelectSession,
 }: SessionHistoryListProps) {
   return (
-    <Card padding="md">
-      <div className="border-b border-slate-200 pb-3">
-        <h2 className="text-base font-bold text-ink-primary">Lịch sử phiên của tôi</h2>
-        <p className="mt-0.5 text-xs text-ink-muted">
-          Tiếp tục phiên đang dở hoặc mở lại Chứng thư đã hoàn thành.
-        </p>
+    <Card padding="none" className="overflow-hidden">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-200/90 bg-canvas/60 px-5 py-4">
+        <div>
+          <h2 className="text-base font-bold tracking-tight text-ink-primary">
+            Lịch sử phiên của tôi
+          </h2>
+          <p className="mt-0.5 text-xs text-ink-muted">
+            Tiếp tục phiên đang dở hoặc mở lại Chứng thư đã cấp.
+          </p>
+        </div>
+        {!loading && sessions.length > 0 && (
+          <span className="rounded-full bg-subtle px-2.5 py-0.5 font-mono text-xs font-semibold tabular-nums text-ink-secondary">
+            {sessions.length}
+          </span>
+        )}
       </div>
 
       {loading ? (
-        <div className="mt-4 space-y-3">
-          <Skeleton className="h-24 w-full" />
-          <Skeleton className="h-24 w-full" />
+        <div className="space-y-3 p-5">
+          <Skeleton className="h-20 w-full" />
+          <Skeleton className="h-20 w-full" />
         </div>
       ) : sessions.length === 0 ? (
-        <EmptyState
-          className="mt-4 border-0 py-8"
-          icon={<BookOpen className="h-5 w-5" />}
-          title="Chưa có phiên vấn đáp nào"
-          description="Chọn một học phần bên trái và thử lượt Mock đầu tiên để làm quen."
-        />
+        <div className="p-5">
+          <EmptyState
+            className="border-0 py-8"
+            icon={<BookOpen className="h-5 w-5" />}
+            title="Chưa có phiên vấn đáp nào"
+            description="Chọn một học phần bên trái và thử lượt Mock đầu tiên để làm quen."
+          />
+        </div>
       ) : (
-        <div className="mt-4 space-y-3">
+        <ul className="divide-y divide-slate-200/80">
           {sessions.map((s) => {
             const inFlight = s.status === "uploaded" || s.status === "in_progress";
             const score = s.lecturer_final_score ?? s.overall_score;
             return (
-              <div
+              <li
                 key={s.id}
-                className="rounded-xl border border-slate-200 bg-canvas p-4 transition-colors hover:border-slate-300"
+                className="px-5 py-4 transition-colors hover:bg-canvas/70"
               >
-                <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge tone={s.mode === "verified" ? "verified" : "brand"}>
@@ -72,10 +83,16 @@ export function SessionHistoryList({
                       {formatDateVi(s.created_at)}
                     </p>
                   </div>
+
                   {!inFlight && (
-                    <span className="font-mono text-base font-bold tabular-nums text-ink-primary">
-                      {formatScore(score)}
-                    </span>
+                    <div className="shrink-0 text-right">
+                      <span className="font-mono text-lg font-bold tabular-nums text-ink-primary">
+                        {formatScore(score)}
+                      </span>
+                      <span className="block font-mono text-[10px] text-ink-muted">
+                        / 10
+                      </span>
+                    </div>
                   )}
                 </div>
 
@@ -91,17 +108,17 @@ export function SessionHistoryList({
                   {s.proof_card_code && (
                     <Link
                       href={`/proof/${s.proof_card_code}`}
-                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-medium text-brand hover:bg-blue-50"
+                      className="inline-flex min-h-[36px] items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-brand transition-colors hover:bg-blue-50"
                     >
                       Chứng thư
                       <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                     </Link>
                   )}
                 </div>
-              </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
     </Card>
   );

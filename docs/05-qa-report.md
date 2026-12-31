@@ -86,3 +86,29 @@
 
 ### 3. Kết luận nghiệm thu V1.0
 - **Quyết định:** **PASS TOÀN HỆ THỐNG** — Toàn bộ 5/5 vòng phát triển đạt 100% Acceptance Criteria, tài liệu `docs/` khớp hoàn toàn với mã nguồn đang chạy. Sẵn sàng sử dụng thực tế!
+
+---
+
+## Nâng cấp Thẩm mỹ Impeccable (Đợt 1: Design System, `/`, `/login` & Đợt 2: `/student`) — Trạng thái: PASS
+- **Ngày kiểm thử:** 2027-01-01
+- **Tài liệu đối chiếu:** `docs/03-wireframe.md` (v1.1), `docs/decisions.md` (`DEC-13`)
+- **Phạm vi đã hoàn thành theo yêu cầu dừng sau `/student`:**
+  - **Đợt 1 (Commit `dd4ced0`):** Nền Design System (`layout.tsx`, `globals.css`, `tailwind.config.ts`, `Button`, `Card`, `Badge`, `Modal`, `AppShell` kèm thanh điều hướng mobile, `PublicHeader`), Landing Page (`/`), `ProofLookupBar`, và trang đăng nhập/đăng ký (`/login`).
+  - **Đợt 2:** Toàn bộ 6 tệp của Cổng Sinh viên & Phòng thi Focus Mode (`student/page.tsx`, `UploadStep.tsx`, `SessionHistoryList.tsx`, `ConsentCameraStep.tsx`, `VivaRoom.tsx`, `SessionResult.tsx`).
+
+### 1. Bằng chứng kiểm tra tự động & Trình duyệt trực tiếp
+| Kiểm tra | Lệnh / Đối tượng | Kết quả | Chi tiết |
+| :--- | :--- | :--- | :--- |
+| Impeccable Craft Detector | `impeccable.cmd detect --json --changed` | **PASS (`exit 0`)** | Trả về `[]` (0 anti-pattern, 0 cảnh báo slop). |
+| TypeScript & Strict ESLint | `npx tsc --noEmit` & `npm run lint` | **PASS (`exit 0`)** | 0 lỗi TypeScript, `✔ No ESLint warnings or errors`. |
+| Production Build | `npm run build` | **PASS (`exit 0`)** | 9/9 routes dựng sạch, font variable `Newsreader` + `Be Vietnam Pro` + `JetBrains Mono` tải mượt. |
+| Browser QA — `/` & `/login` | Desktop `1440×900` & Mobile `375×812` | **PASS** | 0 console error, 0 lỗi mạng, 0 tràn ngang; 4 nút tài khoản thử nghiệm trên `/login` hiển thị đủ email không cắt chữ. |
+| Browser QA — `/student` (4 trạng thái) | `http://localhost:3000/student` (`1440×900` & `375×812`) | **PASS** | Đạt cả 4 trạng thái: Workspace Mode, Bước Đồng thuận NĐ 13 & Camera, Phòng thi Focus Mode 2 cột, Kết quả & Rubric + Transcript; Mobile `375px` (`html/body 369.3px <= 375px`, `0` phần tử tràn ngang, 0 console error, 0 HTTP >= 400). |
+
+### 2. Lỗi phát hiện & Đã xử lý trong 2 đợt nâng cấp
+| ID | Mức độ | Phân loại | Mô tả | Cách xử lý & Xác nhận | Trạng thái |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| QA-IMP-01 | Low | `CODE-BUG` | `impeccable detect` cảnh báo lớp nền lưới trang trí (`codex-grid-background`) trên `globals.css`. | Gỡ bỏ `.bg-archival-grid` và `.bg-navy-grid`; chạy lại `impeccable detect` trả về `[]`. | **Fixed & Verified** |
+| QA-IMP-02 | Low | `CODE-BUG` | Email trên 4 nút đăng nhập mẫu ở `/login` bị cắt đuôi (`...`) trong lưới 2 cột. | Chuyển sang bố cục 1 cột gọn trên bảng Navy trái; kiểm tra lại trình duyệt hiển thị đủ 100% email. | **Fixed & Verified** |
+| QA-IMP-03 | Medium | `CODE-BUG` | `Newsreader` (variable font có trục `opsz`) gây lỗi bộ nạp `@next/font/google` khi khai báo mảng `weight` tĩnh sau khi xóa sạch `.next/`. | Bỏ mảng `weight` tĩnh trên `Newsreader` trong `layout.tsx`; `npm run build` chạy sạch 31s không retry. | **Fixed & Verified** |
+| QA-IMP-04 | High | `CODE-BUG` | Trên Mobile `375×812`, `/student` bị tràn ngang ra `601px` do grid column thiếu `min-w-0` khiến `<select>` học phần phình theo độ dài `<option>`. | Thêm `min-w-0` cho các cột grid trên `/student` (`student/page.tsx`, `ConsentCameraStep.tsx`, `VivaRoom.tsx`) và `max-w-full min-w-0 truncate` trên `<select>`; kiểm tra lại `375×812` xác nhận `overflowCount = 0` (`<select> 287.55px`). | **Fixed & Verified** |
