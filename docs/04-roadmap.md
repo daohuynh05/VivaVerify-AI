@@ -2,7 +2,7 @@
 
 - **Trạng thái:** Approved *(Đã chốt ngày 2027-01-01)*
 - **Tham chiếu:** `docs/01-prd.md`, `docs/02-tech-spec.md`, `docs/03-wireframe.md`, `docs/decisions.md`
-- **Vòng hiện tại:** **Vòng 3** *(In Progress)*
+- **Vòng hiện tại:** **Vòng 4** *(In Progress)*
 
 ---
 
@@ -12,8 +12,8 @@
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Vòng 1** | **Khóa Bảo mật Backend, Alembic & Nền Frontend Design System** | **P0** | Toàn bộ bảo mật/logic lõi `FR-01`→`FR-10` (Backend) + ESLint, Fonts, Design Tokens, `types/`, `lib/`, `components/ui/`, `layout/` (Frontend) | Không | **Done** |
 | **Vòng 2** | **Landing Page (`taste-skill`), Đăng nhập/Đăng ký & Chứng thư Công khai** | **P0** | `FR-01`, `FR-07`, `FR-11` · `SCR-01` (`/`), `SCR-02` (`/login`), `SCR-07` (`/proof/[code]`) | Vòng 1 | **Done** |
-| **Vòng 3** | **Cổng Sinh viên & Phòng thi Vấn đáp Focus Mode** | **P0** | `FR-02`, `FR-03`, `FR-04`, `FR-05`, `FR-06`, `FR-07` · `SCR-03` (`/student`) | Vòng 2 | In Progress |
-| **Vòng 4** | **Cổng Giảng viên/HR (Heatmap + Duyệt 1-Click) & Thanh toán VietQR** | **P1** | `FR-02`, `FR-08`, `FR-09` · `SCR-04` (`/lecturer`), `SCR-05` (`/billing`) | Vòng 3 | Pending |
+| **Vòng 3** | **Cổng Sinh viên & Phòng thi Vấn đáp Focus Mode** | **P0** | `FR-02`, `FR-03`, `FR-04`, `FR-05`, `FR-06`, `FR-07` · `SCR-03` (`/student`) | Vòng 2 | **Done** |
+| **Vòng 4** | **Cổng Giảng viên/HR (Heatmap + Duyệt 1-Click) & Thanh toán VietQR** | **P1** | `FR-02`, `FR-08`, `FR-09` · `SCR-04` (`/lecturer`), `SCR-05` (`/billing`) | Vòng 3 | In Progress |
 | **Vòng 5** | **Super Admin Control Tower & Nghiệm thu Toàn hệ thống (QA + CodeRabbit)** | **P1** | `FR-10` · `SCR-06` (`/admin`) + Kiểm thử E2E trình duyệt (Desktop & Mobile) + CodeRabbit Audit toàn repo | Vòng 4 | Pending |
 
 ---

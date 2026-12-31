@@ -43,3 +43,12 @@
 - **Kết quả tự động:** `npx tsc --noEmit` (`exit 0`), `npm run lint` (`exit 0`, **0 warning** trên toàn bộ file Vòng 2), `npm run build` (`exit 0`, 9/9 routes).
 - **Đối chiếu Wireframe & Spec:** Landing Page tuân thủ `taste-skill` (chống AI slop, bảng đối chiếu thực tế, gắn nhãn rõ mẫu minh họa, tra cứu Chứng thư công khai); `/login` hỗ trợ tự đăng ký GV/HR tạo tổ chức dùng thử 20 lượt Verified; `/proof/[code]` tối ưu `@media print`, sao chép link, hiển thị Public-safe không lộ dữ liệu nhạy cảm.
 - **Kết luận:** **PASS** — Đóng Vòng 2, đẩy Git và mở Vòng 3.
+
+---
+
+## Vòng 3: Cổng Sinh viên & Phòng thi Vấn đáp Focus Mode — Trạng thái: PASS
+- **Ngày kiểm thử:** 2027-01-01
+- **Phạm vi:** `SCR-03` (`/student`), tách file 892 dòng cũ thành 3 custom hooks (`useWebcam`, `useVoiceViva`, `useAntiCheat`) + 5 component (`UploadStep`, `ConsentCameraStep`, `VivaRoom`, `SessionResult`, `SessionHistoryList`) + `student/page.tsx` (118 dòng).
+- **Kết quả tự động:** `npx tsc --noEmit` (`exit 0`), `npm run lint` (`exit 0`, **0 warning** trên toàn bộ 9 file Vòng 3), `npm run build` (`exit 0`).
+- **Đối chiếu Wireframe & Spec:** Sửa dứt điểm bug `selectedAssignmentId = 1`, hỗ trợ tra mã `access_code`, xử lý `402` dẫn sang `/billing`, `409` tự đồng bộ lại, Focus Exam Mode 2 cột ẩn menu thừa, xử lý dịu nhẹ khi trình duyệt không có mic/camera.
+- **Kết luận:** **PASS** — Đóng Vòng 3, đẩy Git và mở Vòng 4.
