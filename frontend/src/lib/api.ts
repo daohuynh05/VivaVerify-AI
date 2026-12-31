@@ -1,51 +1,32 @@
+import { clearAuthSession, getToken } from "./auth";
+
+export {
+  getToken,
+  setAuthSession,
+  getStoredUser,
+  clearAuthSession,
+  getHomeRouteForRole,
+  getRoleLabel,
+} from "./auth";
+export { formatVnd, formatDateVi, formatScore } from "./format";
+export type { UserProfile } from "@/types";
+
 export const API_BASE =
   process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
-export interface UserProfile {
-  id: number;
-  email: string;
-  full_name: string;
-  role: "super_admin" | "org_admin" | "lecturer" | "hr_recruiter" | "student";
-  student_code?: string | null;
-  organization_id?: number | null;
-  organization_name?: string | null;
-  organization_plan?: string | null;
-  org_verified_quota_total: number;
-  org_verified_quota_used: number;
-  credits_vnd: number;
-  mock_quota_remaining: number;
-  verified_quota_remaining: number;
-  is_pro: boolean;
-  is_active: boolean;
-}
+export class ApiError extends Error {
+  status: number;
+  detail: string;
 
-export function getToken(): string | null {
-  if (typeof window === "undefined") return null;
-  return localStorage.getItem("vivaverify_token");
-}
-
-export function setAuthSession(token: string, user: UserProfile) {
-  localStorage.setItem("vivaverify_token", token);
-  localStorage.setItem("vivaverify_user", JSON.stringify(user));
-}
-
-export function getStoredUser(): UserProfile | null {
-  if (typeof window === "undefined") return null;
-  const raw = localStorage.getItem("vivaverify_user");
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
+  constructor(status: number, detail: string) {
+    super(detail);
+    this.name = "ApiError";
+    this.status = status;
+    this.detail = detail;
   }
 }
 
-export function clearAuthSession() {
-  if (typeof window === "undefined") return;
-  localStorage.removeItem("vivaverify_token");
-  localStorage.removeItem("vivaverify_user");
-}
-
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- kept for untouched legacy pages until Iteration 5 replaces them
 export async function apiFetch<T = any>(
   path: string,
   options: RequestInit = {}
@@ -54,6 +35,7 @@ export async function apiFetch<T = any>(
   const headers: Record<string, string> = {
     ...(options.headers as Record<string, string>),
   };
+
   if (!(options.body instanceof FormData) && !headers["Content-Type"]) {
     headers["Content-Type"] = "application/json";
   }
@@ -61,38 +43,38 @@ export async function apiFetch<T = any>(
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
-    ...options,
-    headers,
-  });
+  let res: Response;
+  try {
+    res = await fetch(`${API_BASE}${path}`, {
+      ...options,
+      headers,
+    });
+  } catch {
+    throw new ApiError(
+      0,
+      "Không thể kết nối tới máy chủ VivaVerify AI. Hãy kiểm tra Backend đang chạy."
+    );
+  }
 
   if (!res.ok) {
     let msg = `Lỗi máy chủ (${res.status})`;
     try {
-      const err = await res.json();
-      msg = err.detail || msg;
+      const err = (await res.json()) as { detail?: string };
+      if (err?.detail) msg = err.detail;
     } catch {
-      // ignore
+      // keep default message
     }
-    throw new Error(msg);
+
+    // Auto-clear expired/invalid session on 401 outside login flow
+    if (res.status === 401 && typeof window !== "undefined") {
+      const currentPath = window.location.pathname;
+      if (currentPath !== "/login" && !currentPath.startsWith("/proof/")) {
+        clearAuthSession();
+      }
+    }
+
+    throw new ApiError(res.status, msg);
   }
 
-  return res.json();
-}
-
-export function formatVnd(amount: number): string {
-  return new Intl.NumberFormat("vi-VN").format(Math.round(amount)) + " ₫";
-}
-
-export function getHomeRouteForRole(role?: string): string {
-  switch (role) {
-    case "super_admin":
-      return "/admin";
-    case "lecturer":
-    case "hr_recruiter":
-    case "org_admin":
-      return "/lecturer";
-    default:
-      return "/student";
-  }
+  return (await res.json()) as T;
 }

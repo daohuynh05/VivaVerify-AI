@@ -3,7 +3,8 @@ from datetime import datetime, timezone
 from typing import Optional, Dict, List
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from sqlalchemy import func
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.database import get_db
 from app.core.security import require_roles
@@ -78,7 +79,6 @@ def admin_overview(
     mrr_vnd = sum(o.monthly_fee_vnd for o in orgs if o.is_active)
 
     total_ai_cost_vnd = round(sum(l.estimated_cost_vnd for l in ai_logs), 2)
-    # Include baseline cloud infra estimate (~15% of revenue or 500k fixed) for realistic Gross Margin
     estimated_cogs_vnd = total_ai_cost_vnd + (total_revenue_vnd * 0.18)
     gross_margin_pct = round(((total_revenue_vnd - estimated_cogs_vnd) / total_revenue_vnd) * 100, 1) if total_revenue_vnd > 0 else 72.0
 
@@ -120,6 +120,12 @@ def list_organizations(
     db: Session = Depends(get_db),
 ):
     orgs = db.query(Organization).order_by(Organization.created_at.desc()).all()
+    counts_rows = (
+        db.query(User.organization_id, func.count(User.id))
+        .group_by(User.organization_id)
+        .all()
+    )
+    user_counts = {org_id: cnt for org_id, cnt in counts_rows}
     return [
         {
             "id": o.id,
@@ -132,7 +138,7 @@ def list_organizations(
             "monthly_fee_vnd": o.monthly_fee_vnd,
             "lti_client_id": o.lti_client_id,
             "is_active": o.is_active,
-            "user_count": db.query(User).filter(User.organization_id == o.id).count(),
+            "user_count": user_counts.get(o.id, 0),
         }
         for o in orgs
     ]
@@ -189,24 +195,28 @@ def list_users(
     current_user: User = Depends(require_roles(UserRole.super_admin)),
     db: Session = Depends(get_db),
 ):
-    users = db.query(User).order_by(User.created_at.desc()).all()
-    res = []
-    for u in users:
-        org = db.query(Organization).filter(Organization.id == u.organization_id).first() if u.organization_id else None
-        res.append({
+    users = (
+        db.query(User)
+        .options(joinedload(User.organization))
+        .order_by(User.created_at.desc())
+        .all()
+    )
+    return [
+        {
             "id": u.id,
             "email": u.email,
             "full_name": u.full_name,
             "role": u.role.value,
             "student_code": u.student_code,
-            "organization_name": org.name if org else "Tự do",
+            "organization_name": u.organization.name if u.organization else "Tự do",
             "mock_quota_remaining": u.mock_quota_remaining,
             "verified_quota_remaining": u.verified_quota_remaining,
             "is_pro": u.is_pro,
             "is_active": u.is_active,
             "created_at": u.created_at.isoformat() if u.created_at else None,
-        })
-    return res
+        }
+        for u in users
+    ]
 
 
 @router.patch("/users/{user_id}")
@@ -219,6 +229,8 @@ def update_user_admin(
     user = db.query(User).filter(User.id == user_id).first()
     if not user:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng.")
+    if user.id == current_user.id and payload.is_active is False:
+        raise HTTPException(status_code=400, detail="Bạn không thể tự khóa tài khoản quản trị của chính mình.")
     if payload.role is not None:
         user.role = UserRole(payload.role)
     if payload.is_active is not None:
@@ -226,9 +238,9 @@ def update_user_admin(
     if payload.is_pro is not None:
         user.is_pro = payload.is_pro
     if payload.mock_quota_remaining is not None:
-        user.mock_quota_remaining = payload.mock_quota_remaining
+        user.mock_quota_remaining = max(0, payload.mock_quota_remaining)
     if payload.verified_quota_remaining is not None:
-        user.verified_quota_remaining = payload.verified_quota_remaining
+        user.verified_quota_remaining = max(0, payload.verified_quota_remaining)
     db.add(AuditLog(actor_id=current_user.id, action="USER_UPDATED_BY_ADMIN", target_type="user", target_id=str(user.id)))
     db.commit()
     return {"status": "updated", "id": user.id}
@@ -239,18 +251,23 @@ def list_all_transactions(
     current_user: User = Depends(require_roles(UserRole.super_admin)),
     db: Session = Depends(get_db),
 ):
-    txs = db.query(Transaction).order_by(Transaction.created_at.desc()).all()
-    out = []
-    for t in txs:
-        u = db.query(User).filter(User.id == t.user_id).first()
-        p = db.query(PricingPlan).filter(PricingPlan.id == t.plan_id).first()
-        o = db.query(Organization).filter(Organization.id == t.organization_id).first() if t.organization_id else None
-        out.append({
+    txs = (
+        db.query(Transaction)
+        .options(
+            joinedload(Transaction.user),
+            joinedload(Transaction.plan),
+            joinedload(Transaction.organization),
+        )
+        .order_by(Transaction.created_at.desc())
+        .all()
+    )
+    return [
+        {
             "id": t.id,
-            "user_name": u.full_name if u else "",
-            "user_email": u.email if u else "",
-            "organization_name": o.name if o else "B2C",
-            "plan_name": p.name if p else "",
+            "user_name": t.user.full_name if t.user else "",
+            "user_email": t.user.email if t.user else "",
+            "organization_name": t.organization.name if t.organization else "B2C",
+            "plan_name": t.plan.name if t.plan else "",
             "amount_vnd": t.amount_vnd,
             "payment_method": t.payment_method,
             "transfer_code": t.transfer_code,
@@ -258,8 +275,9 @@ def list_all_transactions(
             "note": t.note,
             "created_at": t.created_at.isoformat() if t.created_at else None,
             "paid_at": t.paid_at.isoformat() if t.paid_at else None,
-        })
-    return out
+        }
+        for t in txs
+    ]
 
 
 @router.post("/transactions/{tx_id}/approve")
@@ -272,7 +290,9 @@ def approve_transaction(
     if not tx:
         raise HTTPException(status_code=404, detail="Không tìm thấy giao dịch.")
     if tx.status == TransactionStatus.paid:
-        return {"status": "already_paid"}
+        return {"status": "already_paid", "transaction_id": tx.id}
+    if tx.status == TransactionStatus.rejected:
+        raise HTTPException(status_code=400, detail="Không thể duyệt giao dịch đã bị từ chối.")
 
     tx.status = TransactionStatus.paid
     tx.verified_by_admin_id = current_user.id
@@ -298,6 +318,8 @@ def reject_transaction(
     tx = db.query(Transaction).filter(Transaction.id == tx_id).first()
     if not tx:
         raise HTTPException(status_code=404, detail="Không tìm thấy giao dịch.")
+    if tx.status == TransactionStatus.paid:
+        raise HTTPException(status_code=400, detail="Không thể từ chối giao dịch đã thanh toán thành công.")
     tx.status = TransactionStatus.rejected
     tx.verified_by_admin_id = current_user.id
     db.add(AuditLog(actor_id=current_user.id, action="TRANSACTION_REJECTED", target_type="transaction", target_id=str(tx.id)))

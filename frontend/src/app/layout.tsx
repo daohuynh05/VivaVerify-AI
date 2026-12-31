@@ -1,10 +1,25 @@
 import type { Metadata } from "next";
+import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 
+const beVietnamPro = Be_Vietnam_Pro({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-be-vietnam-pro",
+  display: "swap",
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600"],
+  variable: "--font-jetbrains-mono",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "VivaVerify AI — Hệ thống Xác thực Năng lực Thật qua Vấn đáp Socratic",
+  title: "VivaVerify AI — Xác thực Năng lực Thật qua Vấn đáp Socratic",
   description:
-    "Nền tảng SaaS Vấn đáp Socratic Tiếng Việt chống gian lận AI đa tầng, chẩn đoán ngộ nhận tư duy và cấp Chứng thư Năng lực cho Đại học & Doanh nghiệp.",
+    "Nền tảng vấn đáp Socratic tiếng Việt bám sát trích dẫn bài nộp, phân tách ngộ nhận tư duy với sao chép AI và cấp Chứng thư Năng lực công khai.",
 };
 
 export default function RootLayout({
@@ -13,8 +28,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi">
-      <body className="min-h-screen antialiased bg-slate-50 text-slate-900">
+    <html lang="vi" className={`${beVietnamPro.variable} ${jetbrainsMono.variable}`}>
+      <body className="min-h-screen bg-canvas font-sans text-ink-primary antialiased">
         {children}
       </body>
     </html>

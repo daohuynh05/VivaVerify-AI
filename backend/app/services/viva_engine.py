@@ -263,14 +263,23 @@ def finalize_viva_session(db: Session, session: VivaSession, assignment: Assignm
             "evidence": turns[idx % len(turns)].ai_feedback if turns else "Đã tổng hợp từ phiên vấn đáp.",
         })
 
-    # Collect misconceptions
+    # Collect misconceptions using real diagnosed concept names
     misconceptions = []
     for t in turns:
         if t.diagnosis_tag in ("cognitive_misconception", "surface_ai_copy"):
+            concept_name = (t.misconception_concept or "").strip()
+            if not concept_name:
+                concept_name = (
+                    "Trả lời thiếu gắn kết với bài nộp"
+                    if t.diagnosis_tag == "surface_ai_copy"
+                    else f"Ngộ nhận lập luận tại Trang {t.citation_page}"
+                )
             misconceptions.append({
-                "concept": f"Câu {t.turn_index} (Trang {t.citation_page}): {t.question_type}",
+                "concept": concept_name,
                 "severity": "high" if t.diagnosis_tag == "surface_ai_copy" else "medium",
                 "note": t.ai_feedback or "Cần củng cố lập luận.",
+                "turn_index": t.turn_index,
+                "citation_page": t.citation_page,
             })
 
     summary_map = {
@@ -293,3 +302,47 @@ def finalize_viva_session(db: Session, session: VivaSession, assignment: Assignm
     db.commit()
     db.refresh(session)
     return session
+
+
+def rephrase_socratic_question(
+    db: Session,
+    session: VivaSession,
+    turn: VivaTurn,
+) -> str:
+    """
+    Fair pedagogy rephrase via AI Provider Adapter (logs to AIUsageLog).
+    Keeps the exact citation_page and assessment goal while making wording clearer.
+    """
+    system_prompt = (
+        "Bạn là Giám khảo Socratic VivaVerify AI. "
+        "Hãy diễn đạt lại câu hỏi dưới đây bằng tiếng Việt rõ ràng, dễ hiểu hơn cho sinh viên "
+        "nhưng GIỮ NGUYÊN số trang trích dẫn và mục tiêu kiểm tra hiểu sâu bản chất. "
+        "Trả về JSON gồm đúng 1 trường: question_text (string, 2-3 câu)."
+    )
+    user_prompt = json.dumps({
+        "original_question": turn.question_text,
+        "citation_page": turn.citation_page,
+        "citation_quote": turn.citation_quote,
+        "question_type": turn.question_type,
+    }, ensure_ascii=False)
+
+    res = call_llm_json(
+        db=db,
+        operation="rephrase",
+        system_prompt=system_prompt,
+        user_prompt=user_prompt,
+        session_id=session.id,
+        organization_id=session.organization_id,
+    )
+    data = res.get("data")
+    if data and data.get("question_text"):
+        rephrased = str(data["question_text"]).strip()
+        if not rephrased.startswith("[Diễn đạt dễ hiểu hơn"):
+            rephrased = f"[Diễn đạt dễ hiểu hơn — Trang {turn.citation_page}] {rephrased}"
+        return rephrased
+
+    return (
+        f"[Diễn đạt dễ hiểu hơn — Trang {turn.citation_page}] "
+        f"Nói ngắn gọn theo ý hiểu của bạn về đoạn \"{turn.citation_quote[:120]}...\": "
+        f"nếu một giả định quan trọng ở đây bị đảo ngược, kết quả sẽ thay đổi ra sao và tại sao?"
+    )

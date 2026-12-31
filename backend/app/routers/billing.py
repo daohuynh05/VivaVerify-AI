@@ -1,11 +1,12 @@
+import hmac
 import json
 import uuid
 from datetime import datetime, timezone
 from urllib.parse import quote
 from typing import Optional
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.core.database import get_db
 from app.core.security import get_current_user
@@ -36,14 +37,14 @@ class WebhookPayload(BaseModel):
 
 
 def _get_vietqr_info(db: Session):
-    def get_val(k, default):
-        s = db.query(SystemSetting).filter(SystemSetting.key == k).first()
-        return s.value if s else default
-
+    rows = db.query(SystemSetting).filter(
+        SystemSetting.key.in_(["vietqr_bank_id", "vietqr_account_no", "vietqr_account_name"])
+    ).all()
+    kv = {r.key: r.value for r in rows}
     return (
-        get_val("vietqr_bank_id", settings.VIETQR_BANK_ID),
-        get_val("vietqr_account_no", settings.VIETQR_ACCOUNT_NO),
-        get_val("vietqr_account_name", settings.VIETQR_ACCOUNT_NAME),
+        kv.get("vietqr_bank_id", settings.VIETQR_BANK_ID),
+        kv.get("vietqr_account_no", settings.VIETQR_ACCOUNT_NO),
+        kv.get("vietqr_account_name", settings.VIETQR_ACCOUNT_NAME),
     )
 
 
@@ -60,7 +61,6 @@ def apply_plan_benefits(db: Session, tx: Transaction):
         if plan.billing_cycle == "monthly":
             user.is_pro = True
     else:
-        # B2B Edu or B2B HR -> credit organization quota
         org = db.query(Organization).filter(Organization.id == (tx.organization_id or user.organization_id)).first()
         if org:
             org.verified_quota_total += plan.verified_quota_grant
@@ -138,17 +138,16 @@ def create_checkout(
 def my_transactions(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     txs = (
         db.query(Transaction)
+        .options(joinedload(Transaction.plan))
         .filter(Transaction.user_id == current_user.id)
         .order_by(Transaction.created_at.desc())
         .all()
     )
     bank_id, acc_no, acc_name = _get_vietqr_info(db)
-    result = []
-    for t in txs:
-        plan = db.query(PricingPlan).filter(PricingPlan.id == t.plan_id).first()
-        result.append({
+    return [
+        {
             "id": t.id,
-            "plan_name": plan.name if plan else "Gói cước",
+            "plan_name": t.plan.name if t.plan else "Gói cước",
             "amount_vnd": t.amount_vnd,
             "payment_method": t.payment_method,
             "transfer_code": t.transfer_code,
@@ -163,18 +162,35 @@ def my_transactions(current_user: User = Depends(get_current_user), db: Session 
                 f"https://img.vietqr.io/image/{bank_id}-{acc_no}-compact2.png"
                 f"?amount={t.amount_vnd}&addInfo={quote(t.transfer_code)}&accountName={quote(acc_name)}"
             ),
-        })
-    return result
+        }
+        for t in txs
+    ]
 
 
 @router.post("/webhook/sepay")
-def payment_webhook(payload: WebhookPayload, db: Session = Depends(get_db)):
-    """Automated bank-transfer webhook endpoint (SePay / Casso / VNPay compatible)."""
+def payment_webhook(
+    payload: WebhookPayload,
+    x_webhook_secret: Optional[str] = Header(default=None, alias="X-Webhook-Secret"),
+    authorization: Optional[str] = Header(default=None, alias="Authorization"),
+    db: Session = Depends(get_db),
+):
+    """Automated bank-transfer webhook endpoint secured with WEBHOOK_SECRET."""
+    provided_secret = x_webhook_secret or payload.secret_token or ""
+    if not provided_secret and authorization:
+        # Support 'Apikey <secret>' or 'Bearer <secret>' conventions used by SePay/Casso
+        parts = authorization.strip().split(" ", 1)
+        provided_secret = parts[1].strip() if len(parts) == 2 else authorization.strip()
+
+    if not provided_secret or not hmac.compare_digest(provided_secret, settings.WEBHOOK_SECRET):
+        raise HTTPException(status_code=401, detail="Xác thực webhook không hợp lệ.")
+
     tx = db.query(Transaction).filter(Transaction.transfer_code == payload.transfer_code.strip().upper()).first()
     if not tx:
         raise HTTPException(status_code=404, detail="Không khớp mã giao dịch.")
     if tx.status == TransactionStatus.paid:
-        return {"status": "already_paid"}
+        return {"status": "already_paid", "transaction_id": tx.id}
+    if tx.status == TransactionStatus.rejected:
+        raise HTTPException(status_code=400, detail="Giao dịch này đã bị từ chối trước đó.")
     if payload.amount_vnd < tx.amount_vnd:
         raise HTTPException(status_code=400, detail="Số tiền chuyển khoản chưa đủ.")
 

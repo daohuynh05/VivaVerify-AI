@@ -1,0 +1,36 @@
+# QA & Test Report — VivaVerify AI (V1.0)
+
+## Vòng 1: Khóa Bảo mật Backend, Alembic & Nền Frontend Design System — Trạng thái: PASS
+- **Ngày kiểm thử:** 2027-01-01
+- **Tài liệu đối chiếu:** `docs/01-prd.md`, `docs/02-tech-spec.md`, `docs/03-wireframe.md`, `docs/04-roadmap.md`
+
+### 1. Kết quả kiểm tra tự động (Verification Before Completion)
+| Kiểm tra | Lệnh thực thi | Kết quả | Ghi chú |
+| :--- | :--- | :--- | :--- |
+| Alembic Migration | `.\.venv\Scripts\alembic.exe upgrade head` & `current` | **PASS** (`exit 0`) | Revision `8e860e7a6fca (head)` chạy sạch với `render_as_batch=True` trên SQLite. |
+| Backend Pytest (Full + Security TDD) | `.\.venv\Scripts\python.exe -m pytest -v` | **PASS** (`exit 0`) | **18/18 passed** (12 suite gốc + 6 suite bảo mật/edge cases mới; đã qua vòng RED → GREEN). |
+| Frontend Typecheck | `npx tsc --noEmit` | **PASS** (`exit 0`) | 0 lỗi TypeScript trên toàn dự án. |
+| Frontend ESLint | `npm run lint` | **PASS** (`exit 0`) | 0 error; 16 file nền mới (`types/`, `lib/`, `hooks/`, `components/ui/`, `components/layout/`) có **0 warning**. Warning còn lại chỉ nằm ở 6 trang demo cũ sẽ bị thay hoàn toàn ở Vòng 2–5. |
+| Frontend Production Build | `npm run build` | **PASS** (`exit 0`) | Biên dịch & tạo static/dynamic routes sạch 9/9 trang. |
+| CodeRabbit Code Review | `Get-Command coderabbit` | **N/A (Manual QA Audit)** | CodeRabbit CLI chưa cài trên máy; đã thực hiện audit thủ công đối chiếu toàn bộ diff với `docs/02-tech-spec.md`. |
+
+### 2. Đối chiếu Acceptance Criteria (Vòng 1)
+- [x] **AC-01 (Alembic):** `alembic upgrade head` tạo đủ 10 bảng, `misconception_concept`, `proctoring_metadata_json`, `UniqueConstraint(session_id, turn_index)` và các composite indexes.
+- [x] **AC-02 (Bảo mật & Edge Cases — TDD):**
+  - IDOR (`GET /api/viva/sessions/{id}`, `POST /rephrase/{turn_id}`) trả `403`.
+  - Multi-tenant (`GET /assignments`, `GET /assignments/{id}/analytics`, `POST /sessions/{id}/review`) cách ly chặt theo `organization_id` (`403` khi truy cập chéo).
+  - Webhook `/api/billing/webhook/sepay` thiếu/sai `WEBHOOK_SECRET` trả `401`; replay idempotent không cộng trùng quota.
+  - Admin chặn reject giao dịch đã `paid` (`400`) và chặn tự khóa chính mình (`400`).
+  - Chặn nộp trùng `turn_id` (`409`), chặn `verified` chưa ký đồng thuận (`400`), chặn `mock` khi `allow_mock=false` (`400`), file sai định dạng (`400`), file >10MB (`413`).
+  - Public Proof Card (`/api/viva/proof/{code}`) ẩn `document_text`, `student_email`, `claims`, `anti_cheat_flags`.
+  - `ProctoringAdapter` (`browser_camera_consent_v1`) lưu `proctoring_metadata_json` sẵn sàng cho V2 Face Tracking & Face Recognition.
+  - `rephrase` gọi `AI Provider Adapter` (`operation="rephrase"`) và Heatmap gom nhóm theo `misconception_concept` thực.
+- [x] **AC-03 (Frontend Foundation):** ESLint Next 15 FlatConfig, font `Be Vietnam Pro` + `JetBrains Mono`, Design Tokens Hướng A (`globals.css`, `tailwind.config.ts`), `src/types/`, `src/lib/`, `src/hooks/useAuth.ts`, bộ UI primitives (`components/ui/`) và layout (`PublicHeader`, `AppShell`) build & lint xanh 100%.
+
+### 3. Danh sách lỗi & Phân loại vòng lặp
+| ID | Mức độ | Phân loại (`CODE-BUG` / `DOCS-FIRST`) | Mô tả lỗi | Hành động | Trạng thái |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| QA-101 | Medium | `CODE-BUG` | `apiFetch<T = unknown>` làm vỡ type check ở 3 trang demo cũ chưa thay; biến `setNewOrgFee` thừa ở `admin/page.tsx` cũ gây lỗi ESLint. | Giữ default generic `T = any` tạm đến Vòng 5 + bỏ setter thừa ở `admin/page.tsx`; chạy lại `tsc`/`lint`/`build` PASS `exit 0`. | Fixed |
+
+### 4. Kết luận nghiệm thu Vòng 1
+- **Quyết định:** **PASS** — Đóng **Vòng 1 (`Done`)**, sẵn sàng mở **Vòng 2: Landing Page (`taste-skill`), Đăng nhập/Đăng ký & Chứng thư Công khai (`SCR-01`, `SCR-02`, `SCR-07`)**.

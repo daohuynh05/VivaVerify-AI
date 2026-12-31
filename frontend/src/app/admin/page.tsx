@@ -40,7 +40,7 @@ export default function SuperAdminPage() {
   const [newOrgName, setNewOrgName] = useState("");
   const [newOrgType, setNewOrgType] = useState("edu_university");
   const [newOrgQuota, setNewOrgQuota] = useState(1000);
-  const [newOrgFee, setNewOrgFee] = useState(15000000);
+  const [newOrgFee] = useState(15000000);
 
   const notify = (msg: string) => {
     setToast(msg);

@@ -3,11 +3,12 @@ import uuid
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy.orm import Session
+from sqlalchemy import or_
+from sqlalchemy.orm import Session, selectinload, joinedload
 
 from app.core.database import get_db
 from app.core.security import get_current_user, require_roles
-from app.models.models import Assignment, VivaSession, User, UserRole, DiagnosisLabel
+from app.models.models import Assignment, Organization, VivaSession, User, UserRole
 
 router = APIRouter(prefix="/api/assignments", tags=["Assignments"])
 
@@ -29,8 +30,8 @@ class AssignmentCreate(BaseModel):
     rubric: List[RubricItem] = []
 
 
-def serialize_assignment(a: Assignment, db: Session) -> dict:
-    sessions = db.query(VivaSession).filter(VivaSession.assignment_id == a.id).all()
+def serialize_assignment(a: Assignment) -> dict:
+    sessions = a.sessions or []
     completed = [s for s in sessions if s.overall_score is not None]
     avg_score = round(sum(s.overall_score for s in completed) / len(completed), 1) if completed else 0.0
     flagged = sum(1 for s in sessions if s.anti_cheat_risk_score >= 50)
@@ -62,11 +63,31 @@ def list_assignments(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    q = db.query(Assignment).filter(Assignment.is_active == True)
-    if access_code:
+    q = (
+        db.query(Assignment)
+        .options(selectinload(Assignment.sessions))
+        .filter(Assignment.is_active == True)
+    )
+
+    if access_code and access_code.strip():
         q = q.filter(Assignment.access_code == access_code.strip().upper())
+        # Org staff still restricted to their own org; students & super_admin can join via exact access_code
+        if current_user.role in (UserRole.lecturer, UserRole.hr_recruiter, UserRole.org_admin):
+            q = q.filter(Assignment.organization_id == current_user.organization_id)
+    else:
+        if current_user.role == UserRole.super_admin:
+            pass
+        elif current_user.role in (UserRole.lecturer, UserRole.hr_recruiter, UserRole.org_admin):
+            q = q.filter(Assignment.organization_id == current_user.organization_id)
+        else:
+            # Students see their own organization's assignments + B2C public org assignments
+            b2c_org = db.query(Organization).filter(Organization.slug == "b2c-public").first()
+            allowed_org_ids = [oid for oid in (current_user.organization_id, b2c_org.id if b2c_org else None) if oid is not None]
+            if allowed_org_ids:
+                q = q.filter(or_(Assignment.organization_id.in_(allowed_org_ids), Assignment.organization_id.is_(None)))
+
     assignments = q.order_by(Assignment.created_at.desc()).all()
-    return [serialize_assignment(a, db) for a in assignments]
+    return [serialize_assignment(a) for a in assignments]
 
 
 @router.post("")
@@ -99,7 +120,7 @@ def create_assignment(
     db.add(a)
     db.commit()
     db.refresh(a)
-    return serialize_assignment(a, db)
+    return serialize_assignment(a)
 
 
 @router.get("/{assignment_id}/analytics")
@@ -108,13 +129,22 @@ def assignment_analytics(
     current_user: User = Depends(require_roles(UserRole.super_admin, UserRole.org_admin, UserRole.lecturer, UserRole.hr_recruiter)),
     db: Session = Depends(get_db),
 ):
-    """Returns Class Misconception Heatmap & all Proof Cards for Lecturer / HR review."""
-    a = db.query(Assignment).filter(Assignment.id == assignment_id).first()
+    """Returns Class Misconception Heatmap & all Proof Cards for Lecturer / HR review (strict tenant isolated)."""
+    a = (
+        db.query(Assignment)
+        .options(selectinload(Assignment.sessions))
+        .filter(Assignment.id == assignment_id)
+        .first()
+    )
     if not a:
         raise HTTPException(status_code=404, detail="Không tìm thấy học phần / bài kiểm tra.")
 
+    if current_user.role != UserRole.super_admin and a.organization_id != current_user.organization_id:
+        raise HTTPException(status_code=403, detail="Bạn không có quyền xem dữ liệu học phần của tổ chức khác.")
+
     sessions = (
         db.query(VivaSession)
+        .options(joinedload(VivaSession.student))
         .filter(VivaSession.assignment_id == assignment_id)
         .order_by(VivaSession.created_at.desc())
         .all()
@@ -129,14 +159,19 @@ def assignment_analytics(
     session_list = []
 
     for s in sessions:
-        student = db.query(User).filter(User.id == s.student_id).first()
+        student = s.student
         if s.diagnosis_label:
             diagnosis_breakdown[s.diagnosis_label.value] = diagnosis_breakdown.get(s.diagnosis_label.value, 0) + 1
 
         for m in json.loads(s.misconceptions_json or "[]"):
-            concept = m.get("concept", "Ngộ nhận chung")
+            concept = (m.get("concept") or "Ngộ nhận chung").strip()
             if concept not in concept_counts:
-                concept_counts[concept] = {"concept": concept, "count": 0, "severity": m.get("severity", "medium"), "sample_note": m.get("note", "")}
+                concept_counts[concept] = {
+                    "concept": concept,
+                    "count": 0,
+                    "severity": m.get("severity", "medium"),
+                    "sample_note": m.get("note", ""),
+                }
             concept_counts[concept]["count"] += 1
 
         session_list.append({
@@ -161,7 +196,7 @@ def assignment_analytics(
     heatmap = sorted(concept_counts.values(), key=lambda x: x["count"], reverse=True)
 
     return {
-        "assignment": serialize_assignment(a, db),
+        "assignment": serialize_assignment(a),
         "diagnosis_breakdown": diagnosis_breakdown,
         "misconception_heatmap": heatmap,
         "sessions": session_list,

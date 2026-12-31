@@ -301,15 +301,16 @@ def test_vietqr_checkout_and_sepay_webhook_auto_unlocks_pro(client):
     assert "img.vietqr.io" in inv_data["vietqr_url"]
     assert inv_data["status"] == "pending"
 
-    # Underpayment on webhook must fail (400)
-    r_bad = client.post("/api/billing/webhook/sepay", json={
+    # Underpayment on webhook must fail (400) when secret is valid
+    wh_hdr = {"X-Webhook-Secret": settings.WEBHOOK_SECRET}
+    r_bad = client.post("/api/billing/webhook/sepay", headers=wh_hdr, json={
         "transfer_code": inv_data["transfer_code"],
         "amount_vnd": 1000,
     })
     assert r_bad.status_code == 400
 
     # Exact payment on SePay webhook automatically marks paid & upgrades student to Pro!
-    r_ok = client.post("/api/billing/webhook/sepay", json={
+    r_ok = client.post("/api/billing/webhook/sepay", headers=wh_hdr, json={
         "transfer_code": inv_data["transfer_code"],
         "amount_vnd": pro_plan["price_vnd"],
     })

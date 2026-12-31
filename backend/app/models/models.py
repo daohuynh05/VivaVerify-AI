@@ -9,6 +9,8 @@ from sqlalchemy import (
     Float,
     DateTime,
     ForeignKey,
+    Index,
+    UniqueConstraint,
     Enum as SAEnum,
 )
 from sqlalchemy.orm import relationship
@@ -118,6 +120,10 @@ class PricingPlan(Base):
 
 class Transaction(Base):
     __tablename__ = "transactions"
+    __table_args__ = (
+        Index("ix_transactions_user_created", "user_id", "created_at"),
+        Index("ix_transactions_status_created", "status", "created_at"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
@@ -131,6 +137,10 @@ class Transaction(Base):
     verified_by_admin_id = Column(Integer, ForeignKey("users.id"), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utcnow)
     paid_at = Column(DateTime(timezone=True), nullable=True)
+
+    user = relationship("User", foreign_keys=[user_id])
+    organization = relationship("Organization", foreign_keys=[organization_id])
+    plan = relationship("PricingPlan", foreign_keys=[plan_id])
 
 
 class Assignment(Base):
@@ -158,6 +168,10 @@ class Assignment(Base):
 
 class VivaSession(Base):
     __tablename__ = "viva_sessions"
+    __table_args__ = (
+        Index("ix_viva_sessions_asg_created", "assignment_id", "created_at"),
+        Index("ix_viva_sessions_stu_created", "student_id", "created_at"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     assignment_id = Column(Integer, ForeignKey("assignments.id"), nullable=False)
@@ -173,10 +187,11 @@ class VivaSession(Base):
     group_role_description = Column(Text, nullable=True)
     partner_claims_summary = Column(Text, nullable=True)
 
-    # Privacy & Biometric Anti-Cheat (ND 13/2023/ND-CP)
+    # Privacy & Proctoring (V1: Camera + ND 13 Consent; V2 ready: Face Tracking & Face Recognition)
     consent_signed = Column(Boolean, default=False)
     ekyc_verified = Column(Boolean, default=False)
     ekyc_score = Column(Float, default=0.0)
+    proctoring_metadata_json = Column(Text, default="{}")
     anti_cheat_risk_score = Column(Float, default=0.0)
     anti_cheat_flags_json = Column(Text, default="[]")
 
@@ -199,11 +214,16 @@ class VivaSession(Base):
     completed_at = Column(DateTime(timezone=True), nullable=True)
 
     assignment = relationship("Assignment", back_populates="sessions")
+    student = relationship("User", foreign_keys=[student_id])
+    organization = relationship("Organization", foreign_keys=[organization_id])
     turns = relationship("VivaTurn", back_populates="session", order_by="VivaTurn.turn_index")
 
 
 class VivaTurn(Base):
     __tablename__ = "viva_turns"
+    __table_args__ = (
+        UniqueConstraint("session_id", "turn_index", name="uq_viva_turn_session_idx"),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
     session_id = Column(Integer, ForeignKey("viva_sessions.id"), nullable=False)
@@ -217,6 +237,7 @@ class VivaTurn(Base):
     rephrase_used = Column(Boolean, default=False)
     turn_score = Column(Float, nullable=True)
     diagnosis_tag = Column(String(64), nullable=True)
+    misconception_concept = Column(String(200), nullable=True)
     socratic_counterexample = Column(Text, nullable=True)
     ai_feedback = Column(Text, nullable=True)
     audio_duration_sec = Column(Float, default=0.0)
