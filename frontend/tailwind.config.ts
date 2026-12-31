@@ -9,6 +9,7 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
+        display: ["var(--font-newsreader)", "Georgia", "serif"],
         sans: ["var(--font-be-vietnam-pro)", "system-ui", "sans-serif"],
         mono: ["var(--font-jetbrains-mono)", "ui-monospace", "monospace"],
       },
@@ -16,6 +17,10 @@ const config: Config = {
         canvas: "var(--bg-canvas)",
         surface: "var(--bg-surface)",
         subtle: "var(--bg-subtle)",
+        navy: {
+          DEFAULT: "var(--bg-navy)",
+          soft: "var(--bg-navy-soft)",
+        },
         ink: {
           primary: "var(--ink-primary)",
           secondary: "var(--ink-secondary)",
@@ -38,6 +43,11 @@ const config: Config = {
           DEFAULT: "var(--danger)",
           soft: "var(--danger-surface)",
         },
+      },
+      boxShadow: {
+        card: "var(--shadow-card)",
+        elevated: "var(--shadow-elevated)",
+        modal: "var(--shadow-modal)",
       },
     },
   },

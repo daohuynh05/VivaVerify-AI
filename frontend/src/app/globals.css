@@ -3,17 +3,19 @@
 @tailwind utilities;
 
 :root {
-  /* Hướng A: Học thuật & Chứng thư Hiện đại (Light Mode) */
-  --bg-canvas: #f8f9fa;
+  /* Hướng A (v1.1): Học thuật & Chứng thư Hiện đại — Light Mode */
+  --bg-canvas: #f6f7f5;
   --bg-surface: #ffffff;
-  --bg-subtle: #f1f5f9;
+  --bg-subtle: #eef1f5;
+  --bg-navy: #0b192c;
+  --bg-navy-soft: #13253f;
 
-  --ink-primary: #0f172a;
+  --ink-primary: #0b192c;
   --ink-secondary: #475569;
   --ink-muted: #64748b;
 
-  --border-subtle: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border-subtle: #e2e6ec;
+  --border-strong: #cbd2dc;
 
   --primary: #1d4ed8;
   --primary-hover: #1e40af;
@@ -26,17 +28,37 @@
 
   --danger: #be123c;
   --danger-surface: #fff1f2;
+
+  --shadow-card: 0 1px 2px rgba(11, 25, 44, 0.04),
+    0 4px 12px -2px rgba(11, 25, 44, 0.03);
+  --shadow-elevated: 0 2px 6px rgba(11, 25, 44, 0.05),
+    0 16px 36px -10px rgba(11, 25, 44, 0.1);
+  --shadow-modal: 0 12px 32px -4px rgba(11, 25, 44, 0.18),
+    0 24px 60px -12px rgba(11, 25, 44, 0.22);
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    text-underline-offset: 3px;
   }
 
   body {
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
-    line-height: 1.5;
+    line-height: 1.55;
+    caret-color: var(--primary);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background-color: rgba(29, 78, 216, 0.16);
+    color: var(--ink-primary);
   }
 
   :focus-visible {
@@ -66,16 +88,22 @@
   }
   body {
     background: #ffffff !important;
-    color: #0f172a !important;
+    color: #0b192c !important;
   }
 }
 
-/* Subtle scrollbar */
+/* Brand-matched subtle scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #cbd2dc;
   border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }

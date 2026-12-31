@@ -21,35 +21,35 @@ export function PublicHeader() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-surface/95 backdrop-blur no-print">
+    <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-surface/95 shadow-[0_1px_2px_rgba(11,25,44,0.03)] backdrop-blur-sm no-print">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 text-ink-primary font-semibold tracking-tight"
+          className="inline-flex items-center gap-2.5 font-bold tracking-tight text-ink-primary"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white">
-            <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy text-white shadow-sm">
+            <ShieldCheck className="h-4 w-4 text-blue-300" aria-hidden="true" />
           </span>
-          <span className="text-base">VivaVerify AI</span>
+          <span className="text-[15px]">VivaVerify AI</span>
         </Link>
 
-        <nav className="hidden items-center gap-6 md:flex" aria-label="Điều hướng chính">
+        <nav className="hidden items-center gap-7 md:flex" aria-label="Điều hướng chính">
           {navItems.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="text-sm font-medium text-ink-secondary hover:text-ink-primary transition-colors"
+              className="text-sm font-medium text-ink-secondary transition-colors hover:text-ink-primary"
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 md:flex">
+        <div className="hidden items-center gap-2.5 md:flex">
           {user ? (
             <Link
               href={getHomeRouteForRole(user.role)}
-              className="inline-flex min-h-[40px] items-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover transition-colors"
+              className="inline-flex min-h-[40px] items-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-hover"
             >
               Vào cổng làm việc
             </Link>
@@ -57,13 +57,13 @@ export function PublicHeader() {
             <>
               <Link
                 href="/login"
-                className="inline-flex min-h-[40px] items-center rounded-lg px-3 py-2 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink-primary"
+                className="inline-flex min-h-[40px] items-center rounded-lg px-3.5 py-2 text-sm font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink-primary"
               >
                 Đăng nhập
               </Link>
               <Link
                 href="/login?mode=register"
-                className="inline-flex min-h-[40px] items-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white hover:bg-brand-hover transition-colors"
+                className="inline-flex min-h-[40px] items-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white shadow-[0_1px_2px_rgba(11,25,44,0.14)] transition-colors hover:bg-brand-hover"
               >
                 Bắt đầu dùng thử
               </Link>
@@ -82,8 +82,8 @@ export function PublicHeader() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-slate-200 bg-surface px-4 py-4 md:hidden">
-          <div className="flex flex-col gap-2">
+        <div className="border-t border-slate-200 bg-surface px-4 py-4 shadow-elevated md:hidden">
+          <div className="flex flex-col gap-1.5">
             {navItems.map((item) => (
               <Link
                 key={item.href}
@@ -94,7 +94,7 @@ export function PublicHeader() {
                 {item.label}
               </Link>
             ))}
-            <div className="mt-2 border-t border-slate-200 pt-3 flex flex-col gap-2">
+            <div className="mt-2 flex flex-col gap-2 border-t border-slate-200 pt-3">
               {user ? (
                 <Link
                   href={getHomeRouteForRole(user.role)}

@@ -1,6 +1,13 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
+import { Be_Vietnam_Pro, JetBrains_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
+
+const newsreader = Newsreader({
+  subsets: ["latin", "vietnamese"],
+  weight: ["500", "600", "700"],
+  variable: "--font-newsreader",
+  display: "swap",
+});
 
 const beVietnamPro = Be_Vietnam_Pro({
   subsets: ["latin", "vietnamese"],
@@ -28,7 +35,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${beVietnamPro.variable} ${jetbrainsMono.variable}`}>
+    <html
+      lang="vi"
+      className={`${newsreader.variable} ${beVietnamPro.variable} ${jetbrainsMono.variable}`}
+    >
       <body className="min-h-screen bg-canvas font-sans text-ink-primary antialiased">
         {children}
       </body>

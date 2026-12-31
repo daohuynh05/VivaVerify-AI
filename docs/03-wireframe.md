@@ -1,46 +1,48 @@
-# UI/UX & Wireframe Specification — VivaVerify AI (V1.0)
+# UI/UX & Wireframe Specification — VivaVerify AI (V1.1 — Impeccable Craft)
 
-- **Phiên bản:** v1.0
-- **Trạng thái:** Approved *(Đã chốt ngày 2027-01-01)*
+- **Phiên bản:** v1.1 *(Nâng cấp thẩm mỹ đồng bộ toàn bộ 7 màn hình theo Impeccable Craft Floor)*
+- **Trạng thái:** Approved *(Cập nhật ngày 2027-01-01)*
 - **Tham chiếu:** `docs/01-prd.md`, `docs/02-tech-spec.md`
 - **Chuẩn UI áp dụng:**
-  - **Landing Page (`SCR-01`):** `design-taste-frontend` + `taste-copywriting` (`taste-skill`)
-  - **6 Cổng SaaS & Chứng thư (`SCR-02` → `SCR-07`):** `ui-ux-pro-max` + `taste-copywriting`
+  - **Landing Page (`SCR-01`):** `design-taste-frontend` + `taste-copywriting` + `impeccable` (Mode: Persuade)
+  - **6 Cổng SaaS & Chứng thư (`SCR-02` → `SCR-07`):** `ui-ux-pro-max` + `taste-copywriting` + `impeccable` (Mode: Operate / Certificate)
 
 ---
 
-## 1. Design Brief & Design Tokens (Đã chốt — Hướng A: Học thuật & Chứng thư Hiện đại)
+## 1. Design Brief & Design Tokens (Hướng A — Nâng cấp Học thuật & Chứng thư Hiện đại)
 
-- **Art Direction:** Trang nhã, nghiêm túc, tin cậy như nền tảng khảo thí học thuật & xác thực năng lực chuẩn mực. Ưu tiên đọc rõ nội dung trích dẫn, phân cấp thông tin mạch lạc, giảm căng thẳng cho sinh viên và giúp giảng viên/HR quét nhanh bảng điểm & bản đồ ngộ nhận.
+- **Art Direction:** Nâng từ mức "gọn sạch cơ bản" lên thẩm mỹ **Hồ sơ Khảo thí & Chứng thư Học thuật (Academic Folio & Verification Ledger)**: giữ nguyên tinh thần Light Mode tin cậy, bổ sung chiều sâu bề mặt giấy lưu trữ (`#F6F7F5`), điểm neo Navy học thuật (`#0B192C`) tạo nhịp thị giác cao độ ở các điểm nhấn chiến lược, và chữ tiêu đề serif chuẩn mực (`Newsreader` hỗ trợ đầy đủ dấu tiếng Việt) ghép cặp với `Be Vietnam Pro` + `JetBrains Mono`.
 - **Chế độ màu:** **Light Mode chuẩn duy nhất** (tối ưu đọc báo cáo, thi vấn đáp không mỏi mắt và in/chia sẻ Chứng thư).
-- **Thiết bị ưu tiên:** Desktop-first cho các cổng làm việc (`/lecturer`, `/admin`, `/student` phòng thi 2 cột), responsive đầy đủ xuống Tablet (`768px`) và Mobile (`375px`).
+- **Thiết bị ưu tiên:** Desktop-first cho các cổng làm việc (`/lecturer`, `/admin`, `/student` phòng thi 2 cột), responsive đầy đủ xuống Tablet (`768px`) và Mobile (`375px`), kèm thanh điều hướng di động đầy đủ trong `AppShell`.
 - **Ngôn ngữ:** Tiếng Việt tự nhiên, súc tích (`taste-copywriting`).
 
 ### Bảng Design Tokens (`globals.css` & `tailwind.config.ts`)
-- **Surfaces:**
-  - `--bg-canvas`: `#F8F9FA` *(nền trang giấy sáng nhẹ)*
-  - `--bg-surface`: `#FFFFFF` *(bề mặt thẻ/bảng/chứng thư)*
-  - `--bg-subtle`: `#F1F5F9` *(vùng trích dẫn, nền phụ)*
+- **Surfaces & Elevation:**
+  - `--bg-canvas`: `#F6F7F5` *(nền giấy lưu trữ ấm nhẹ, giảm lạnh xám mặc định)*
+  - `--bg-surface`: `#FFFFFF` *(bề mặt hồ sơ/bảng/chứng thư)*
+  - `--bg-subtle`: `#EEF1F5` *(vùng trích dẫn, nền phụ)*
+  - `--bg-navy`: `#0B192C` *(điểm neo học thuật tương phản cao cho khối nhấn/chứng thực/auth dossier)*
+  - `--shadow-card`: `0 1px 2px rgba(11, 25, 44, 0.04), 0 4px 12px -2px rgba(11, 25, 44, 0.03)`
+  - `--shadow-elevated`: `0 2px 6px rgba(11, 25, 44, 0.05), 0 14px 32px -8px rgba(11, 25, 44, 0.09)`
 - **Typography & Ink (đảm bảo tương phản WCAG AA ≥ 4.5:1):**
-  - `--ink-primary`: `#0F172A` *(mực xanh đen sâu)*
+  - `--ink-primary`: `#0B192C` *(mực xanh đen học thuật)*
   - `--ink-secondary`: `#475569` *(mô tả, nhãn phụ)*
   - `--ink-muted`: `#64748B` *(metadata, thời gian)*
-  - `--border-subtle`: `#E2E8F0` *(viền mảnh 1px)*
-  - `--border-strong`: `#CBD5E1` *(viền input / focus hover)*
+  - `--border-subtle`: `#E2E6EC` *(viền mảnh 1px)*
+  - `--border-strong`: `#CBD2DC` *(viền input / focus hover)*
 - **Brand & Semantic Colors:**
   - `--primary`: `#1D4ED8` *(Cobalt Academic — nút chính, link, active tab)* · Hover: `#1E40AF`
   - `--verified`: `#047857` *(Emerald — Làm chủ thật `genuine_mastery`, Chứng thư đã duyệt, Paid)* · Surface: `#ECFDF5`
   - `--warning`: `#B45309` *(Amber — Ngộ nhận tư duy `cognitive_misconception`, Chờ duyệt)* · Surface: `#FFFBEB`
   - `--danger`: `#BE123C` *(Crimson — Cảnh báo sao chép AI `surface_ai_copy`, lỗi hệ thống, cờ gian lận cao)* · Surface: `#FFF1F2`
-- **Typography (Google Fonts hỗ trợ dấu tiếng Việt chuẩn):**
-  - **UI & Heading:** `Be Vietnam Pro` (`400`, `500`, `600`, `700`) — `font-sans`, `line-height: 1.5` cho văn bản đọc.
+- **Typography (Google Fonts hỗ trợ dấu tiếng Việt đầy đủ):**
+  - **Editorial & Certificate Display:** `Newsreader` (`500`, `600`, `700`) — `font-display`, dùng cho H1 trang chủ, tiêu đề Chứng thư `/proof/[code]`, tiêu đề kết quả vấn đáp & phân đoạn chiến lược (`text-wrap: balance`).
+  - **UI & Body:** `Be Vietnam Pro` (`400`, `500`, `600`, `700`) — `font-sans`, `line-height: 1.55` cho văn bản đọc.
   - **Code / Mã Chứng thư / Số liệu:** `JetBrains Mono` (`400`, `500`, `600`) — dùng cho mã `VV-YYYY-XXXXXX`, `[Trang X]`, `VIVAXXXXXX`, điểm số (`tabular-nums`).
-- **Spacing, Radius & Motion:**
-  - Bo góc chuẩn mực: `8px` (`rounded-lg`) cho input/button, `12px` (`rounded-xl`) cho card/panel, `16px` (`rounded-2xl`) cho Proof Card & modal.
-  - Touch target tối thiểu `44×44px` trên mobile cho mọi nút bấm/icon action.
-  - Chuyển động ngắn `150–200ms` có chủ đích, tôn trọng `prefers-reduced-motion`.
-- **Nguyên tắc Anti-Slop bắt buộc:**
-  - Không nền gradient tím/neon, không glow bóng loáng, không đánh số giả kiểu `01/02/03` vô nghĩa, không dàn hàng 3 card giống hệt nhau trên Landing, không dùng emoji làm icon (chỉ dùng `lucide-react` đồng bộ 1 màu nét mảnh).
+- **Browser Surfaces & Craft Floor Rules:**
+  - Đồng bộ `::selection`, `caret-color`, scrollbar mảnh và `focus-visible` theo bảng màu sản phẩm.
+  - **Không dùng** eyebrow/kicker phía trên tiêu đề, **không** lồng thẻ bên trong thẻ (nested cards — thay bằng vạch kẻ hairline `divide-y`), **không** để raw `snake_case` enum hiển thị cho người dùng cuối, **không** lặp lưới 3–4 thẻ giống hệt nhau trên Landing.
+  - **Spacing, Radius & Motion:** Bo góc `8px` (`rounded-lg`) cho input/button, `12px` (`rounded-xl`) cho card/panel, `16px` (`rounded-2xl`) cho Proof Card & modal; touch target tối thiểu `44×44px` trên mobile; chuyển động ngắn `150–200ms` mượt mà, tôn trọng `prefers-reduced-motion`.
 
 ---
 

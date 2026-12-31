@@ -33,7 +33,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-navy/55 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
@@ -42,11 +42,14 @@ export function Modal({
       }}
     >
       <div
-        className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-slate-200 bg-surface p-6 shadow-xl ${maxWidthClass}`}
+        className={`max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-slate-200 bg-surface p-6 shadow-modal ${maxWidthClass}`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 pb-4">
           <div>
-            <h2 id="modal-title" className="text-lg font-semibold text-ink-primary">
+            <h2
+              id="modal-title"
+              className="text-lg font-semibold tracking-tight text-ink-primary"
+            >
               {title}
             </h2>
             {description && (
@@ -57,7 +60,7 @@ export function Modal({
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-secondary hover:bg-subtle hover:text-ink-primary cursor-pointer"
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-secondary transition-colors hover:bg-subtle hover:text-ink-primary cursor-pointer"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
