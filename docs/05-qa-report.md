@@ -52,3 +52,12 @@
 - **Kết quả tự động:** `npx tsc --noEmit` (`exit 0`), `npm run lint` (`exit 0`, **0 warning** trên toàn bộ 9 file Vòng 3), `npm run build` (`exit 0`).
 - **Đối chiếu Wireframe & Spec:** Sửa dứt điểm bug `selectedAssignmentId = 1`, hỗ trợ tra mã `access_code`, xử lý `402` dẫn sang `/billing`, `409` tự đồng bộ lại, Focus Exam Mode 2 cột ẩn menu thừa, xử lý dịu nhẹ khi trình duyệt không có mic/camera.
 - **Kết luận:** **PASS** — Đóng Vòng 3, đẩy Git và mở Vòng 4.
+
+---
+
+## Vòng 4: Cổng Giảng viên/HR (Heatmap + Duyệt 1-Click) & Thanh toán VietQR — Trạng thái: PASS
+- **Ngày kiểm thử:** 2027-01-01
+- **Phạm vi:** `SCR-04` (`/lecturer`: `CreateAssignmentModal`, `MisconceptionHeatmap`, `SessionReviewDrawer`, `lecturer/page.tsx`) và `SCR-05` (`/billing`: `CheckoutQrModal`, `billing/page.tsx`).
+- **Kết quả tự động:** `npx tsc --noEmit` (`exit 0`), `npm run lint` (`exit 0`, **0 warning** trên toàn bộ 6 file Vòng 4), `npm run build` (`exit 0`).
+- **Đối chiếu Wireframe & Spec:** Giảng viên/HR chỉ thấy dữ liệu tổ chức mình, sao chép nhanh `access_code`, Heatmap gom đúng theo `misconception_concept` thực, duyệt Proof Card trong Drawer 560px không mất ngữ cảnh; Billing phân 3 phân khúc, Modal VietQR có nút sao chép từng trường & fallback khi ảnh QR lỗi.
+- **Kết luận:** **PASS** — Đóng Vòng 4, đẩy Git và mở Vòng 5.

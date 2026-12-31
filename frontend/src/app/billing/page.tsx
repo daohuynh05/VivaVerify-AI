@@ -1,324 +1,255 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import * as React from "react";
 import { useRouter } from "next/navigation";
-import Navbar from "@/components/Navbar";
-import { apiFetch, formatVnd, getStoredUser } from "@/lib/api";
-import {
-  CreditCard,
-  CheckCircle2,
-  QrCode,
-  Building2,
-  GraduationCap,
-  Briefcase,
-  Clock,
-  ShieldCheck,
-} from "lucide-react";
+import { Check, QrCode, Receipt } from "lucide-react";
+import { CheckoutQrModal, type InvoiceModalData } from "@/components/billing/CheckoutQrModal";
+import { AppShell } from "@/components/layout/AppShell";
+import { PublicHeader } from "@/components/layout/PublicHeader";
+import { Alert, Badge, Button, Card, EmptyState, Skeleton, Tabs } from "@/components/ui";
+import { useAuth } from "@/hooks/useAuth";
+import { apiFetch, ApiError, formatDateVi, formatVnd } from "@/lib/api";
+import type { CheckoutResponse, PricingPlanItem, TransactionItem } from "@/types";
+
+type SegmentTab = "all" | "b2c_student" | "b2b_edu" | "b2b_hr";
 
 export default function BillingPage() {
   const router = useRouter();
-  const [plans, setPlans] = useState<any[]>([]);
-  const [txs, setTxs] = useState<any[]>([]);
-  const [activeInvoice, setActiveInvoice] = useState<any>(null);
-  const [qrLoaded, setQrLoaded] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [creatingId, setCreatingId] = useState<number | null>(null);
-  const [segmentFilter, setSegmentFilter] = useState<string>("all");
+  const { user, loading: authLoading, refreshUser, logout } = useAuth({
+    redirectIfUnauthenticated: false,
+  });
 
-  const loadData = async () => {
+  const [plans, setPlans] = React.useState<PricingPlanItem[]>([]);
+  const [txs, setTxs] = React.useState<TransactionItem[]>([]);
+  const [loading, setLoading] = React.useState(true);
+  const [segment, setSegment] = React.useState<SegmentTab>("all");
+  const [creatingPlanId, setCreatingPlanId] = React.useState<number | null>(null);
+  const [activeInvoice, setActiveInvoice] = React.useState<InvoiceModalData | null>(null);
+  const [error, setError] = React.useState("");
+
+  const loadBilling = React.useCallback(async () => {
+    setError("");
     try {
-      const p = await apiFetch<any[]>("/api/billing/plans");
-      setPlans(p);
-      if (getStoredUser()) {
-        const myTxs = await apiFetch<any[]>("/api/billing/my-transactions");
-        setTxs(myTxs);
+      const planList = await apiFetch<PricingPlanItem[]>("/api/billing/plans");
+      setPlans(planList);
+      if (user) {
+        const myTx = await apiFetch<TransactionItem[]>("/api/billing/my-transactions");
+        setTxs(myTx);
       }
+    } catch (err) {
+      setError(err instanceof ApiError ? err.detail : "Không tải được bảng giá gói cước.");
     } finally {
       setLoading(false);
     }
-  };
+  }, [user]);
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  React.useEffect(() => {
+    if (!authLoading) {
+      void loadBilling();
+    }
+  }, [authLoading, loadBilling]);
 
   const handleCheckout = async (planId: number) => {
-    if (!getStoredUser()) {
-      router.push("/login");
+    if (!user) {
+      router.push("/login?mode=register");
       return;
     }
-    setCreatingId(planId);
+    setError("");
+    setCreatingPlanId(planId);
     try {
-      const invoice = await apiFetch("/api/billing/checkout", {
+      const inv = await apiFetch<CheckoutResponse>("/api/billing/checkout", {
         method: "POST",
         body: JSON.stringify({ plan_id: planId, payment_method: "vietqr" }),
       });
-      setQrLoaded(false);
-      setActiveInvoice(invoice);
-      await loadData();
+      setActiveInvoice(inv);
+      void loadBilling();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.detail : "Không tạo được hóa đơn VietQR.");
     } finally {
-      setCreatingId(null);
+      setCreatingPlanId(null);
     }
   };
 
-  const segmentMeta: Record<string, { label: string; icon: any; cls: string }> = {
-    b2c_student: {
-      label: "B2C Sinh viên / Ứng viên",
-      icon: GraduationCap,
-      cls: "bg-emerald-50 text-emerald-700",
-    },
-    b2b_hr: {
-      label: "B2B HR Tech Doanh nghiệp",
-      icon: Briefcase,
-      cls: "bg-amber-50 text-amber-700",
-    },
-    b2b_edu: {
-      label: "B2B Trường Đại học / Khoa",
-      icon: Building2,
-      cls: "bg-blue-50 text-vnpt-700",
-    },
-  };
+  const visiblePlans =
+    segment === "all" ? plans : plans.filter((p) => p.segment === segment);
 
-  const filteredPlans =
-    segmentFilter === "all"
-      ? plans
-      : plans.filter((p) => p.segment === segmentFilter);
+  const content = (
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-bold text-ink-primary sm:text-3xl">
+          Bảng giá & Thanh toán VietQR
+        </h1>
+        <p className="mt-1 text-sm text-ink-secondary">
+          Minh bạch hạn mức từng phân khúc. Giao dịch chuyển khoản đúng mã tự động cộng lượt qua Webhook hoặc duyệt bởi quản trị viên.
+        </p>
+      </div>
 
-  return (
-    <div className="min-h-screen bg-slate-50">
-      <Navbar />
+      {error && <Alert tone="error">{error}</Alert>}
 
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 space-y-8">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-vnpt-50 px-3 py-1 text-xs font-bold text-vnpt-700">
-              <CreditCard className="h-3.5 w-3.5" /> Thanh toán VietQR Tự động • Kích hoạt tức thì
-            </span>
-            <h1 className="mt-2 text-3xl font-extrabold text-slate-900">
-              Bảng giá &amp; Gói cước Thương mại VivaVerify AI
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Hỗ trợ đủ 3 mô hình kiếm tiền: Sinh viên Pro (B2C), Doanh nghiệp HR Tech (Pay-per-use) và Bản quyền Trường/Khoa (B2B ARR).
-            </p>
-          </div>
+      <Tabs<SegmentTab>
+        value={segment}
+        onChange={setSegment}
+        options={[
+          { id: "all", label: "Tất cả gói", badge: plans.length },
+          { id: "b2c_student", label: "Sinh viên (B2C)" },
+          { id: "b2b_edu", label: "Đại học (B2B)" },
+          { id: "b2b_hr", label: "Doanh nghiệp HR (B2B)" },
+        ]}
+      />
 
-          <div className="flex gap-1.5 rounded-xl bg-white p-1 border border-slate-200">
-            {[
-              { id: "all", label: "Tất cả" },
-              { id: "b2c_student", label: "B2C Sinh viên" },
-              { id: "b2b_hr", label: "B2B HR Tech" },
-              { id: "b2b_edu", label: "B2B Đại học" },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setSegmentFilter(tab.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-                  segmentFilter === tab.id
-                    ? "bg-vnpt-600 text-white"
-                    : "text-slate-600 hover:bg-slate-100"
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
+      {loading ? (
+        <div className="grid gap-5 md:grid-cols-3">
+          <Skeleton className="h-72 w-full" />
+          <Skeleton className="h-72 w-full" />
+          <Skeleton className="h-72 w-full" />
         </div>
-
-        {/* Active VietQR Payment Modal / Banner */}
-        {activeInvoice && (
-          <div className="rounded-2xl border-2 border-vnpt-600 bg-white p-6 shadow-xl grid gap-6 md:grid-cols-12 items-center">
-            <div className="md:col-span-5 flex flex-col items-center justify-center rounded-xl bg-slate-50 p-4 border border-slate-200 min-h-[300px]">
-              {!qrLoaded && (
-                <div className="w-60 h-64 rounded-lg bg-slate-200 animate-pulse flex items-center justify-center text-xs text-slate-500">
-                  Đang tạo mã VietQR...
+      ) : visiblePlans.length === 0 ? (
+        <EmptyState
+          title="Chưa có gói cước trong phân khúc này"
+          description="Chuyển sang tab Tất cả gói để xem đầy đủ các lựa chọn."
+        />
+      ) : (
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {visiblePlans.map((plan) => (
+            <Card key={plan.id} padding="lg" className="flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <Badge tone={plan.segment === "b2c_student" ? "brand" : "verified"}>
+                    {plan.segment === "b2c_student"
+                      ? "Sinh viên B2C"
+                      : plan.segment === "b2b_edu"
+                      ? "Đại học B2B"
+                      : "HR Tech B2B"}
+                  </Badge>
+                  <span className="font-mono text-xs text-ink-muted">{plan.code}</span>
                 </div>
-              )}
-              <img
-                src={activeInvoice.vietqr_url}
-                alt="VietQR Payment"
-                onLoad={() => setQrLoaded(true)}
-                className={`w-60 h-auto rounded-lg shadow-sm ${qrLoaded ? "block" : "hidden"}`}
-              />
-              <p className="mt-2 text-[11px] text-slate-500 text-center">
-                Quét bằng ứng dụng Ngân hàng / MoMo / VNPay bất kỳ
-              </p>
-            </div>
-            <div className="md:col-span-7 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
-                  <QrCode className="h-3.5 w-3.5" /> Chờ xác nhận thanh toán
-                </span>
-                <button
-                  onClick={() => setActiveInvoice(null)}
-                  className="text-xs text-slate-500 hover:text-slate-900"
-                >
-                  Đóng
-                </button>
+
+                <h2 className="mt-3 text-lg font-bold text-ink-primary">{plan.name}</h2>
+                <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink-primary">
+                  {formatVnd(plan.price_vnd)}
+                  <span className="ml-1 font-sans text-xs font-normal text-ink-muted">
+                    / {plan.billing_cycle}
+                  </span>
+                </p>
+
+                <ul className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-sm text-ink-secondary">
+                  {plan.verified_quota_grant > 0 && (
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-verified" />
+                      <span>
+                        Cấp <strong className="text-ink-primary">{plan.verified_quota_grant}</strong> lượt Verified Viva
+                      </span>
+                    </li>
+                  )}
+                  {plan.mock_quota_grant > 0 && (
+                    <li className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                      <span>
+                        Cấp <strong className="text-ink-primary">{plan.mock_quota_grant >= 999 ? "Không giới hạn" : plan.mock_quota_grant}</strong> lượt Mock Viva
+                      </span>
+                    </li>
+                  )}
+                  {plan.features.map((feat, idx) => (
+                    <li key={idx} className="flex items-start gap-2">
+                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" />
+                      <span>{feat}</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <h2 className="text-xl font-extrabold text-slate-900">
-                {activeInvoice.plan_name}
-              </h2>
-              <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-4 text-xs border border-slate-200">
-                <div>
-                  <p className="text-slate-500">Số tiền chuyển khoản</p>
-                  <p className="text-lg font-extrabold text-vnpt-700">
-                    {formatVnd(activeInvoice.amount_vnd)}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Nội dung chuyển khoản (Bắt buộc)</p>
-                  <p className="text-lg font-mono font-extrabold text-emerald-700">
-                    {activeInvoice.transfer_code}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Ngân hàng / Số TK</p>
-                  <p className="font-bold text-slate-900">
-                    {activeInvoice.bank_id} — {activeInvoice.account_no}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-slate-500">Chủ tài khoản</p>
-                  <p className="font-bold text-slate-900">
-                    {activeInvoice.account_name}
-                  </p>
-                </div>
-              </div>
-              <p className="text-xs text-slate-600 flex items-center gap-1.5">
-                <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
-                Sau khi chuyển khoản, Webhook SePay hoặc Super Admin sẽ kích hoạt gói Pro / hạn mức Verified Viva của bạn ngay lập tức.
-              </p>
-            </div>
-          </div>
-        )}
 
-        {/* Pricing Cards */}
-        {loading ? (
-          <div className="text-center py-12 text-slate-500 text-sm">Đang tải bảng giá...</div>
-        ) : (
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {filteredPlans.map((plan) => {
-              const meta = segmentMeta[plan.segment] || segmentMeta.b2c_student;
-              const Icon = meta.icon;
-              return (
-                <div
-                  key={plan.id}
-                  className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-white p-6 shadow-sm hover:shadow-md transition"
-                >
-                  <div>
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${meta.cls}`}
-                    >
-                      <Icon className="h-3.5 w-3.5" /> {meta.label}
-                    </span>
-                    <h3 className="mt-3 text-lg font-extrabold text-slate-900">
-                      {plan.name}
-                    </h3>
-                    <div className="mt-3 flex items-baseline gap-1.5">
-                      <span className="text-3xl font-extrabold text-vnpt-700">
-                        {formatVnd(plan.price_vnd)}
-                      </span>
-                      <span className="text-xs text-slate-500">
-                        / {plan.billing_cycle}
-                      </span>
-                    </div>
-                    <div className="mt-3 flex gap-2 text-[11px] font-semibold">
-                      <span className="rounded bg-blue-50 px-2 py-1 text-vnpt-700">
-                        +{plan.verified_quota_grant} Verified Viva
-                      </span>
-                      <span className="rounded bg-amber-50 px-2 py-1 text-amber-800">
-                        +{plan.mock_quota_grant} Mock Viva
-                      </span>
-                    </div>
-                    <ul className="mt-5 space-y-2 text-xs text-slate-600">
-                      {(plan.features || []).map((f: string, idx: number) => (
-                        <li key={idx} className="flex items-start gap-2">
-                          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
-                          <span>{f}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+              <Button
+                className="mt-6 w-full"
+                loading={creatingPlanId === plan.id}
+                onClick={() => void handleCheckout(plan.id)}
+              >
+                <QrCode className="h-4 w-4" aria-hidden="true" />
+                {user ? "Tạo mã VietQR thanh toán" : "Đăng nhập để đăng ký"}
+              </Button>
+            </Card>
+          ))}
+        </div>
+      )}
 
-                  <button
-                    onClick={() => handleCheckout(plan.id)}
-                    disabled={creatingId === plan.id}
-                    className="mt-6 w-full rounded-xl bg-vnpt-600 py-3 text-sm font-bold text-white shadow-sm hover:bg-vnpt-700 disabled:opacity-50 transition"
-                  >
-                    {creatingId === plan.id
-                      ? "Đang tạo mã VietQR..."
-                      : "Tạo hóa đơn VietQR & Thanh toán"}
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* My Transactions History */}
-        {txs.length > 0 && (
-          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Clock className="h-5 w-5 text-vnpt-600" />
-              Lịch sử Giao dịch của bạn ({txs.length})
+      {user && (
+        <Card padding="none">
+          <div className="border-b border-slate-200 px-5 py-4">
+            <h2 className="text-base font-semibold text-ink-primary">
+              Lịch sử giao dịch của tôi
             </h2>
+          </div>
+
+          {txs.length === 0 ? (
+            <div className="p-6">
+              <EmptyState
+                className="border-0 py-6"
+                icon={<Receipt className="h-5 w-5" />}
+                title="Chưa có giao dịch nào"
+                description="Chọn gói cước phù hợp phía trên để tạo mã chuyển khoản VietQR."
+              />
+            </div>
+          ) : (
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full min-w-[600px] border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 text-slate-500">
-                    <th className="py-2.5">Mã chuyển khoản</th>
-                    <th className="py-2.5">Gói cước</th>
-                    <th className="py-2.5">Số tiền</th>
-                    <th className="py-2.5">Trạng thái</th>
-                    <th className="py-2.5 text-right">QR</th>
+                  <tr className="border-b border-slate-200 bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+                    <th className="px-5 py-3">Mã CK</th>
+                    <th className="px-4 py-3">Gói cước</th>
+                    <th className="px-4 py-3">Số tiền</th>
+                    <th className="px-4 py-3">Trạng thái</th>
+                    <th className="px-4 py-3">Thời gian</th>
+                    <th className="px-5 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-200">
                   {txs.map((t) => (
                     <tr key={t.id}>
-                      <td className="py-3 font-mono font-bold text-slate-900">
+                      <td className="px-5 py-3.5 font-mono text-xs font-semibold text-ink-primary">
                         {t.transfer_code}
                       </td>
-                      <td className="py-3 text-slate-700">{t.plan_name}</td>
-                      <td className="py-3 font-bold text-vnpt-700">
+                      <td className="px-4 py-3.5 text-ink-primary">{t.plan_name}</td>
+                      <td className="px-4 py-3.5 font-mono tabular-nums text-ink-primary">
                         {formatVnd(t.amount_vnd)}
                       </td>
-                      <td className="py-3">
-                        <span
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                      <td className="px-4 py-3.5">
+                        <Badge
+                          tone={
                             t.status === "paid"
-                              ? "bg-emerald-100 text-emerald-800"
+                              ? "verified"
                               : t.status === "rejected"
-                              ? "bg-rose-100 text-rose-800"
-                              : "bg-amber-100 text-amber-800"
-                          }`}
+                              ? "danger"
+                              : "warning"
+                          }
                         >
                           {t.status === "paid"
                             ? "Đã thanh toán"
                             : t.status === "rejected"
                             ? "Từ chối"
-                            : "Chờ duyệt"}
-                        </span>
+                            : "Chờ thanh toán"}
+                        </Badge>
                       </td>
-                      <td className="py-3 text-right">
-                        {t.status === "pending" && (
-                          <button
-                            onClick={() => {
-                              setQrLoaded(false);
+                      <td className="px-4 py-3.5 text-xs text-ink-muted">
+                        {formatDateVi(t.created_at)}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        {t.status === "pending" && t.vietqr_url && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
                               setActiveInvoice({
                                 plan_name: t.plan_name,
                                 amount_vnd: t.amount_vnd,
                                 transfer_code: t.transfer_code,
-                                vietqr_url: t.vietqr_url,
-                                bank_id: t.bank_id || "MB",
-                                account_no: t.account_no || "0388999988",
-                                account_name: t.account_name || "CONG TY CO PHAN VIVAVERIFY AI",
-                              });
-                            }}
-                            className="text-vnpt-600 font-bold hover:underline"
+                                bank_id: t.bank_id || "",
+                                account_no: t.account_no || "",
+                                account_name: t.account_name || "",
+                                vietqr_url: t.vietqr_url || "",
+                              })
+                            }
                           >
-                            Mở mã QR
-                          </button>
+                            Mở lại mã QR
+                          </Button>
                         )}
                       </td>
                     </tr>
@@ -326,9 +257,33 @@ export default function BillingPage() {
                 </tbody>
               </table>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </Card>
+      )}
+
+      <CheckoutQrModal
+        invoice={activeInvoice}
+        onClose={() => setActiveInvoice(null)}
+        onCheckStatus={() => {
+          void loadBilling();
+          void refreshUser();
+        }}
+      />
+    </div>
+  );
+
+  if (user) {
+    return (
+      <AppShell user={user} onLogout={logout}>
+        {content}
+      </AppShell>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-canvas">
+      <PublicHeader />
+      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{content}</main>
     </div>
   );
 }
