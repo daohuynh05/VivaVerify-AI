@@ -3,38 +3,47 @@
 @tailwind utilities;
 
 :root {
-  /* Hướng A (v1.1): Học thuật & Chứng thư Hiện đại — Light Mode */
-  --bg-canvas: #f6f7f5;
-  --bg-surface: #ffffff;
-  --bg-subtle: #eef1f5;
-  --bg-navy: #0b192c;
-  --bg-navy-soft: #13253f;
+  /* Warm Organic EdTech Design System (Figma Make — Step B) */
+  --bg-canvas: #edebe4;
+  --bg-paper: #fbfbf9;
+  --bg-surface: #fbfbf9;
+  --bg-rail: #f5f3ec;
+  --bg-subtle: #f0eee5;
+  --bg-navy: #1e2329;
+  --bg-navy-soft: #2a3036;
 
-  --ink-primary: #0b192c;
-  --ink-secondary: #475569;
-  --ink-muted: #64748b;
+  --border-line: #e3e0d6;
+  --border-subtle: #e3e0d6;
+  --border-strong: #cfcbb9;
 
-  --border-subtle: #e2e6ec;
-  --border-strong: #cbd2dc;
+  --ink-primary: #1e2329;
+  --ink-secondary: #5b5c51;
+  --ink-muted: #5b5c51;
 
-  --primary: #1d4ed8;
-  --primary-hover: #1e40af;
+  --moss: #3b5239;
+  --moss-hover: #2f432d;
+  --mint: #e3ecdd;
+  --mint-ink: #30462e;
+  --apricot: #f8e8d7;
+  --apricot-ink: #694323;
+  --skywash: #e3edee;
+  --skywash-ink: #294c52;
+  --rosewash: #f7e4e2;
+  --rosewash-ink: #793e3e;
 
-  --verified: #047857;
-  --verified-surface: #ecfdf5;
+  /* Semantic aliases for seamless cross-app compatibility */
+  --primary: #1e2329;
+  --primary-hover: #383d37;
+  --verified: #3b5239;
+  --verified-surface: #e3ecdd;
+  --warning: #8f5727;
+  --warning-surface: #f8e8d7;
+  --danger: #993f3f;
+  --danger-surface: #f7e4e2;
 
-  --warning: #b45309;
-  --warning-surface: #fffbeb;
-
-  --danger: #be123c;
-  --danger-surface: #fff1f2;
-
-  --shadow-card: 0 1px 2px rgba(11, 25, 44, 0.04),
-    0 4px 12px -2px rgba(11, 25, 44, 0.03);
-  --shadow-elevated: 0 2px 6px rgba(11, 25, 44, 0.05),
-    0 16px 36px -10px rgba(11, 25, 44, 0.1);
-  --shadow-modal: 0 12px 32px -4px rgba(11, 25, 44, 0.18),
-    0 24px 60px -12px rgba(11, 25, 44, 0.22);
+  --shadow-card: 0 1px 2px rgba(48, 44, 24, 0.04);
+  --shadow-elevated: 0 4px 20px -4px rgba(48, 44, 24, 0.08);
+  --shadow-modal: 0 16px 40px -8px rgba(30, 35, 41, 0.18);
 }
 
 @layer base {
@@ -47,7 +56,7 @@
     background-color: var(--bg-canvas);
     color: var(--ink-primary);
     line-height: 1.55;
-    caret-color: var(--primary);
+    caret-color: var(--moss);
   }
 
   h1,
@@ -56,19 +65,36 @@
     text-wrap: balance;
   }
 
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
   ::selection {
-    background-color: rgba(29, 78, 216, 0.16);
+    background-color: #d6e4cc;
     color: var(--ink-primary);
   }
 
   :focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
+    outline: 2px solid var(--moss);
+    outline-offset: 3px;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+.animate-drawer-in {
+  animation: drawer-slide-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -88,11 +114,10 @@
   }
   body {
     background: #ffffff !important;
-    color: #0b192c !important;
+    color: #1e2329 !important;
   }
 }
 
-/* Brand-matched subtle scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -101,9 +126,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd2dc;
+  background: #d2cec2;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #b5b0a0;
 }

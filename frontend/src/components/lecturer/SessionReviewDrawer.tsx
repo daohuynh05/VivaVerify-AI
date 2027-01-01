@@ -2,9 +2,17 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { CheckCircle2, ExternalLink, ShieldAlert, X } from "lucide-react";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
+import {
+  ArrowUpRight,
+  BadgeCheck,
+  ChevronDown,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 import { Alert, Badge, Button, Skeleton } from "@/components/ui";
 import { apiFetch, ApiError, formatDateVi, formatScore } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import type { VivaSessionDetail } from "@/types";
 
 export interface SessionReviewDrawerProps {
@@ -40,27 +48,21 @@ export function SessionReviewDrawer({
         setComment(res.lecturer_comment || "");
       })
       .catch((err) => {
-        setError(err instanceof ApiError ? err.detail : "Không tải được chi tiết phiên thi.");
+        setError(
+          err instanceof ApiError
+            ? err.detail
+            : "Không tải được chi tiết phiên thi."
+        );
       })
       .finally(() => setLoading(false));
   }, [sessionId]);
 
-  React.useEffect(() => {
-    if (!sessionId) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sessionId, onClose]);
-
-  if (!sessionId) return null;
-
   const canReview =
     detail && (detail.status === "completed" || detail.status === "reviewed");
 
-  const handleApprove = async (approved: boolean) => {
-    if (!detail) return;
+  const handleApprove = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!detail || saving) return;
     const parsed = Number(scoreInput);
     if (Number.isNaN(parsed) || parsed < 0 || parsed > 10) {
       setError("Điểm chốt cần nằm trong khoảng từ 0.0 đến 10.0.");
@@ -76,203 +78,235 @@ export function SessionReviewDrawer({
           body: JSON.stringify({
             lecturer_final_score: parsed,
             lecturer_comment: comment.trim(),
-            lecturer_approved: approved,
+            lecturer_approved: true,
           }),
         }
       );
       setDetail(updated);
       onReviewed(updated);
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Không thể lưu kết quả duyệt.");
+      setError(
+        err instanceof ApiError ? err.detail : "Không thể lưu kết quả duyệt."
+      );
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-900/45"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Chi tiết & Duyệt Proof Card"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
+    <DialogPrimitive.Root
+      open={Boolean(sessionId)}
+      onOpenChange={(open) => {
+        if (!open && !saving) onClose();
       }}
     >
-      <div className="flex h-full w-full max-w-xl flex-col bg-surface shadow-2xl">
-        <div className="flex items-start justify-between gap-3 border-b border-slate-200 px-6 py-4">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand">
-              Hậu kiểm & Duyệt Proof Card (45s)
-            </p>
-            <h2 className="mt-0.5 truncate text-lg font-bold text-ink-primary">
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[#2c2a22]/30 backdrop-blur-[1px]" />
+        <DialogPrimitive.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[580px] flex-col border-l border-line bg-paper shadow-modal focus:outline-none">
+          <div className="relative shrink-0 border-b border-line px-5 py-5 sm:px-7">
+            <span className="mb-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-moss">
+              <BadgeCheck className="h-4 w-4" aria-hidden="true" />
+              Duyệt Proof Card (45s)
+            </span>
+            <DialogPrimitive.Title className="pr-12 text-2xl font-bold tracking-tight text-ink">
               {detail?.student_name || "Đang tải phiên thi..."}
-            </h2>
+            </DialogPrimitive.Title>
+            <DialogPrimitive.Description className="mt-1 pr-10 text-sm text-ink-muted">
+              {detail
+                ? `${detail.student_code ? `${detail.student_code} · ` : ""}Hoàn tất: ${formatDateVi(detail.completed_at)}`
+                : "Đang tải chi tiết lượt vấn đáp..."}
+            </DialogPrimitive.Description>
+
             {detail && (
-              <p className="text-xs text-ink-muted">
-                {detail.student_code ? `${detail.student_code} · ` : ""}
-                Hoàn tất: {formatDateVi(detail.completed_at)}
-              </p>
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <Badge tone={detail.lecturer_approved ? "mint" : "peach"}>
+                  {detail.lecturer_approved ? "Đã duyệt" : "Chờ duyệt"}
+                </Badge>
+                <Badge tone="sky">
+                  Điểm AI: {formatScore(detail.overall_score)}/10
+                </Badge>
+              </div>
             )}
+
+            <DialogPrimitive.Close
+              disabled={saving}
+              aria-label="Đóng ngăn duyệt"
+              className="absolute top-4 right-4 grid h-11 w-11 place-items-center rounded-full text-ink-muted transition-colors hover:bg-canvas hover:text-ink cursor-pointer"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </DialogPrimitive.Close>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng ngăn kéo"
-            className="flex h-10 w-10 items-center justify-center rounded-lg text-ink-secondary hover:bg-subtle cursor-pointer"
-          >
-            <X className="h-5 w-5" />
-          </button>
-        </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5">
-          {error && <Alert tone="error">{error}</Alert>}
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-7">
+            {error && <Alert tone="error">{error}</Alert>}
 
-          {loading || !detail ? (
-            <div className="space-y-3">
-              <Skeleton className="h-20 w-full" />
-              <Skeleton className="h-36 w-full" />
-              <Skeleton className="h-36 w-full" />
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-lg border border-slate-200 bg-canvas p-3">
-                  <p className="text-xs text-ink-muted">Điểm AI đề xuất</p>
-                  <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink-primary">
-                    {formatScore(detail.overall_score)}
-                  </p>
-                </div>
-                <div className="rounded-lg border border-slate-200 bg-canvas p-3">
-                  <p className="text-xs text-ink-muted">Rủi ro gian lận</p>
-                  <p className="mt-1 font-mono text-xl font-bold tabular-nums text-ink-primary">
-                    {Math.round(detail.anti_cheat_risk_score)}/100
-                  </p>
-                </div>
-                <div className="rounded-lg border border-slate-200 bg-canvas p-3">
-                  <p className="text-xs text-ink-muted">Trạng thái</p>
-                  <div className="mt-1.5">
-                    <Badge tone={detail.lecturer_approved ? "verified" : "warning"}>
-                      {detail.lecturer_approved ? "Đã duyệt" : "Chờ duyệt"}
-                    </Badge>
-                  </div>
-                </div>
-              </div>
-
-              {detail.anti_cheat_flags.length > 0 && (
-                <Alert tone="warning" title="Cờ cảnh báo liêm chính ghi nhận">
-                  <ul className="mt-1 space-y-1 text-xs">
-                    {detail.anti_cheat_flags.map((f, i) => (
-                      <li key={i} className="flex items-start gap-1.5">
-                        <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        <span>{f.detail}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </Alert>
-              )}
-
+            {loading || !detail ? (
               <div className="space-y-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-ink-muted">
-                  Chi tiết {detail.turns.length} lượt vấn đáp trích dẫn
-                </h3>
-                {detail.turns.map((t) => (
-                  <div
-                    key={t.id}
-                    className="rounded-xl border border-slate-200 bg-canvas p-4 space-y-2"
-                  >
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="font-mono font-semibold text-brand">
-                        Câu {t.turn_index} · Trang {t.citation_page}
-                      </span>
-                      <span className="font-mono font-semibold tabular-nums text-ink-primary">
-                        {formatScore(t.turn_score)} / 10
-                      </span>
-                    </div>
-                    <p className="text-sm font-medium text-ink-primary">{t.question_text}</p>
-                    <div className="rounded-lg border border-slate-200 bg-surface p-2.5 text-xs text-ink-primary">
-                      {t.student_answer || "(Chưa trả lời)"}
-                    </div>
-                    {t.misconception_concept && (
-                      <p className="text-xs text-warning">
-                        <strong>Ngộ nhận phát hiện:</strong> {t.misconception_concept}
-                      </p>
-                    )}
-                    {t.ai_feedback && (
-                      <p className="text-xs text-ink-secondary">{t.ai_feedback}</p>
-                    )}
-                  </div>
-                ))}
+                <Skeleton className="h-20 w-full" />
+                <Skeleton className="h-36 w-full" />
+                <Skeleton className="h-36 w-full" />
               </div>
-            </>
-          )}
-        </div>
-
-        {/* Sticky 1-Click Review Footer */}
-        {detail && (
-          <div className="border-t border-slate-200 bg-canvas px-6 py-4 space-y-3">
-            {!canReview ? (
-              <Alert tone="info">
-                Phiên này chưa hoàn tất nên chưa thể duyệt Proof Card.
-              </Alert>
             ) : (
               <>
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <div>
-                    <label htmlFor="finalScore" className="block text-xs font-medium text-ink-primary">
-                      Điểm chốt (0–10)
-                    </label>
-                    <input
-                      id="finalScore"
-                      type="number"
-                      step="0.1"
-                      min={0}
-                      max={10}
-                      value={scoreInput}
-                      onChange={(e) => setScoreInput(e.target.value)}
-                      className="mt-1 min-h-[40px] w-full rounded-lg border border-slate-300 bg-surface px-3 font-mono text-sm focus:border-brand focus:outline-none"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <label htmlFor="lecComment" className="block text-xs font-medium text-ink-primary">
-                      Nhận xét giảng viên / HR
-                    </label>
-                    <input
-                      id="lecComment"
-                      type="text"
-                      value={comment}
-                      onChange={(e) => setComment(e.target.value)}
-                      placeholder="Hiểu rõ bản chất, đủ điều kiện xác nhận..."
-                      className="mt-1 min-h-[40px] w-full rounded-lg border border-slate-300 bg-surface px-3 text-sm focus:border-brand focus:outline-none"
-                    />
-                  </div>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  {detail.proof_card_code ? (
-                    <Link
-                      href={`/proof/${detail.proof_card_code}`}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
-                    >
-                      Mở Chứng thư công khai
-                      <ExternalLink className="h-3.5 w-3.5" />
-                    </Link>
-                  ) : (
-                    <span />
+                <section
+                  className={cn(
+                    "rounded-2xl p-4",
+                    detail.anti_cheat_risk_score >= 50
+                      ? "bg-rosewash text-rosewash-ink"
+                      : "bg-canvas text-ink"
                   )}
-                  <Button
-                    variant="verified"
-                    loading={saving}
-                    onClick={() => void handleApprove(true)}
-                  >
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    Duyệt Proof Card
-                  </Button>
-                </div>
+                >
+                  <h3 className="flex items-center gap-2 text-sm font-bold">
+                    <ShieldCheck className="h-4 w-4 text-moss" aria-hidden="true" />
+                    Tín hiệu liêm chính
+                  </h3>
+                  <p className="mt-1 text-sm text-ink-muted">
+                    Rủi ro{" "}
+                    <strong className="font-mono text-ink">
+                      {Math.round(detail.anti_cheat_risk_score)}/100
+                    </strong>{" "}
+                    ·{" "}
+                    {detail.anti_cheat_flags.length > 0
+                      ? `${detail.anti_cheat_flags.length} cờ cảnh báo cần đối chiếu với câu trả lời.`
+                      : "Không ghi nhận cờ cảnh báo bất thường."}
+                  </p>
+                  {detail.anti_cheat_flags.length > 0 && (
+                    <ul className="mt-2 space-y-1 text-xs">
+                      {detail.anti_cheat_flags.map((f, i) => (
+                        <li key={i}>• {f.detail}</li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+
+                <section aria-label="Lượt hỏi đáp">
+                  <h3 className="mb-2.5 text-sm font-bold text-ink">
+                    {detail.turns.length} lượt hỏi–đáp và trích dẫn
+                  </h3>
+                  <div className="space-y-2">
+                    {detail.turns.map((t, idx) => (
+                      <details
+                        key={t.id}
+                        open={idx === 0 ? true : undefined}
+                        className="group rounded-2xl border border-line bg-white/70 px-4"
+                      >
+                        <summary className="flex min-h-[44px] cursor-pointer list-none items-start gap-2.5 py-3 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                          <span className="shrink-0 font-mono text-xs text-moss">
+                            0{t.turn_index}
+                          </span>
+                          <span className="flex-1 leading-snug">
+                            {t.question_text}
+                          </span>
+                          <span className="shrink-0 font-mono text-xs text-moss">
+                            {formatScore(t.turn_score)}/10
+                          </span>
+                          <ChevronDown className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted transition-transform group-open:rotate-180" />
+                        </summary>
+                        <div className="space-y-2.5 border-t border-line py-3 text-sm">
+                          <blockquote className="rounded-xl bg-canvas px-3.5 py-2 text-xs leading-relaxed text-moss">
+                            <strong className="font-mono">
+                              [Trang {t.citation_page}]
+                            </strong>{" "}
+                            “{t.citation_quote}”
+                          </blockquote>
+                          <p className="leading-relaxed text-ink">
+                            <strong className="text-xs text-ink-muted">
+                              Trả lời:{" "}
+                            </strong>
+                            {t.student_answer || "(Chưa trả lời)"}
+                          </p>
+                          {t.misconception_concept && (
+                            <p className="rounded-xl bg-apricot px-3 py-2 text-xs text-apricot-ink">
+                              <strong>Ngộ nhận phát hiện:</strong>{" "}
+                              {t.misconception_concept}
+                            </p>
+                          )}
+                          {t.ai_feedback && (
+                            <p className="text-xs leading-relaxed text-ink-muted">
+                              {t.ai_feedback}
+                            </p>
+                          )}
+                        </div>
+                      </details>
+                    ))}
+                  </div>
+                </section>
               </>
             )}
           </div>
-        )}
-      </div>
-    </div>
+
+          {detail && (
+            <footer className="shrink-0 border-t border-line bg-paper px-5 py-4 sm:px-7">
+              {!canReview ? (
+                <Alert tone="info">
+                  Phiên này chưa hoàn tất nên chưa thể duyệt Proof Card.
+                </Alert>
+              ) : (
+                <form
+                  onSubmit={(e) => void handleApprove(e)}
+                  className="space-y-3"
+                >
+                  <div className="grid gap-3 sm:grid-cols-[120px_1fr]">
+                    <div>
+                      <label
+                        htmlFor="finalScore"
+                        className="block text-xs font-semibold text-ink"
+                      >
+                        Điểm chốt (0–10)
+                      </label>
+                      <input
+                        id="finalScore"
+                        type="number"
+                        step="0.1"
+                        min={0}
+                        max={10}
+                        required
+                        value={scoreInput}
+                        onChange={(e) => setScoreInput(e.target.value)}
+                        className="mt-1 min-h-[42px] w-full rounded-xl border border-line bg-white px-3 font-mono text-sm text-ink focus:border-moss focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="lecComment"
+                        className="block text-xs font-semibold text-ink"
+                      >
+                        Nhận xét giảng viên / HR
+                      </label>
+                      <input
+                        id="lecComment"
+                        type="text"
+                        value={comment}
+                        onChange={(e) => setComment(e.target.value)}
+                        placeholder="Hiểu rõ bản chất, đủ điều kiện xác nhận..."
+                        className="mt-1 min-h-[42px] w-full rounded-xl border border-line bg-white px-3 text-sm text-ink placeholder:text-ink-muted focus:border-moss focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {detail.proof_card_code ? (
+                      <Link
+                        href={`/proof/${detail.proof_card_code}`}
+                        className="inline-flex min-h-[40px] items-center gap-1 text-sm font-semibold text-moss hover:underline"
+                      >
+                        Mở Chứng thư công khai
+                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                      </Link>
+                    ) : (
+                      <span />
+                    )}
+                    <Button type="submit" variant="primary" loading={saving}>
+                      <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                      {saving ? "Đang duyệt..." : "Duyệt Proof Card"}
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </footer>
+          )}
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

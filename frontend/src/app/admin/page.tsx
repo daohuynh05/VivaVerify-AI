@@ -112,11 +112,12 @@ export default function SuperAdminPage() {
     >
       <div className="space-y-6">
         <div>
-          <p className="font-mono text-xs font-semibold uppercase tracking-wider text-brand">
+          <p className="flex items-center gap-2 text-sm font-semibold text-moss">
+            <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#739069]" />
             Super Admin Control Tower
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-ink-primary">
-            Quản trị Doanh thu, Tổ chức & AI VivaVerify
+          <h1 className="mt-1.5 text-[clamp(1.65rem,3vw,2.45rem)] font-bold leading-tight tracking-[-0.05em] text-ink">
+            Quản trị Doanh thu, Tổ chức &amp; AI VivaVerify
           </h1>
         </div>
 

@@ -9,19 +9,43 @@ const config: Config = {
   theme: {
     extend: {
       fontFamily: {
-        display: ["var(--font-newsreader)", "Georgia", "serif"],
+        display: ["var(--font-be-vietnam-pro)", "system-ui", "sans-serif"],
         sans: ["var(--font-be-vietnam-pro)", "system-ui", "sans-serif"],
         mono: ["var(--font-jetbrains-mono)", "ui-monospace", "monospace"],
       },
       colors: {
         canvas: "var(--bg-canvas)",
+        paper: "var(--bg-paper)",
         surface: "var(--bg-surface)",
+        rail: "var(--bg-rail)",
         subtle: "var(--bg-subtle)",
+        line: "var(--border-line)",
+        moss: {
+          DEFAULT: "var(--moss)",
+          hover: "var(--moss-hover)",
+        },
+        mint: {
+          DEFAULT: "var(--mint)",
+          ink: "var(--mint-ink)",
+        },
+        apricot: {
+          DEFAULT: "var(--apricot)",
+          ink: "var(--apricot-ink)",
+        },
+        skywash: {
+          DEFAULT: "var(--skywash)",
+          ink: "var(--skywash-ink)",
+        },
+        rosewash: {
+          DEFAULT: "var(--rosewash)",
+          ink: "var(--rosewash-ink)",
+        },
         navy: {
           DEFAULT: "var(--bg-navy)",
           soft: "var(--bg-navy-soft)",
         },
         ink: {
+          DEFAULT: "var(--ink-primary)",
           primary: "var(--ink-primary)",
           secondary: "var(--ink-secondary)",
           muted: "var(--ink-muted)",
@@ -29,7 +53,7 @@ const config: Config = {
         brand: {
           DEFAULT: "var(--primary)",
           hover: "var(--primary-hover)",
-          soft: "#EFF6FF",
+          soft: "var(--mint)",
         },
         verified: {
           DEFAULT: "var(--verified)",

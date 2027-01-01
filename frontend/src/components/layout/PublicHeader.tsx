@@ -2,129 +2,108 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Menu, ShieldCheck, X } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
+import { BrandMark, Button } from "@/components/ui";
 import { getHomeRouteForRole, getStoredUser } from "@/lib/auth";
 import type { UserProfile } from "@/types";
 
-export function PublicHeader() {
+export interface PublicHeaderProps {
+  floating?: boolean;
+}
+
+const NAV_ITEMS = [
+  { href: "/#cach-hoat-dong", label: "Cách hoạt động" },
+  { href: "/#tra-cuu", label: "Tra cứu chứng thư" },
+  { href: "/billing", label: "Bảng giá" },
+];
+
+export function PublicHeader({ floating = false }: PublicHeaderProps) {
   const [user, setUser] = React.useState<UserProfile | null>(null);
-  const [mobileOpen, setMobileOpen] = React.useState(false);
 
   React.useEffect(() => {
     setUser(getStoredUser());
   }, []);
 
-  const navItems = [
-    { href: "/#cach-hoat-dong", label: "Cách hoạt động" },
-    { href: "/#cho-truong-va-hr", label: "Cho Trường & HR" },
-    { href: "/billing", label: "Bảng giá" },
-  ];
-
-  return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-surface/95 shadow-[0_1px_2px_rgba(11,25,44,0.03)] backdrop-blur-sm no-print">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+  if (floating) {
+    return (
+      <header className="no-print flex flex-wrap items-center justify-between gap-x-3 rounded-[25px] border border-line bg-paper px-3.5 py-2 shadow-[0_8px_20px_-18px_rgba(48,44,35,0.4)] sm:px-5">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 font-bold tracking-tight text-ink-primary"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl font-bold tracking-[-0.045em] text-ink"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy text-white shadow-sm">
-            <ShieldCheck className="h-4 w-4 text-blue-300" aria-hidden="true" />
+          <BrandMark tone="dark" />
+          <span className="text-[19px]">
+            VivaVerify
+            <span className="ml-1 text-[13px] font-semibold text-moss">AI</span>
           </span>
-          <span className="text-[15px]">VivaVerify AI</span>
         </Link>
 
-        <nav className="hidden items-center gap-7 md:flex" aria-label="Điều hướng chính">
-          {navItems.map((item) => (
+        <nav
+          aria-label="Điều hướng chính"
+          className="order-3 mt-1 flex w-full flex-wrap gap-x-5 border-t border-line pt-1 md:order-none md:mt-0 md:w-auto md:gap-x-7 md:border-0 md:pt-0"
+        >
+          {NAV_ITEMS.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="text-sm font-medium text-ink-secondary transition-colors hover:text-ink-primary"
+              className="inline-flex min-h-[40px] items-center rounded-md text-sm font-semibold text-ink-muted transition-colors hover:text-ink hover:underline"
             >
               {item.label}
             </Link>
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2.5 md:flex">
-          {user ? (
-            <Link
-              href={getHomeRouteForRole(user.role)}
-              className="inline-flex min-h-[40px] items-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-hover"
-            >
-              Vào cổng làm việc
-            </Link>
-          ) : (
-            <>
-              <Link
-                href="/login"
-                className="inline-flex min-h-[40px] items-center rounded-lg px-3.5 py-2 text-sm font-medium text-ink-secondary transition-colors hover:bg-subtle hover:text-ink-primary"
-              >
-                Đăng nhập
-              </Link>
-              <Link
-                href="/login?mode=register"
-                className="inline-flex min-h-[40px] items-center rounded-lg bg-brand px-4 py-2 text-sm font-medium text-white shadow-[0_1px_2px_rgba(11,25,44,0.14)] transition-colors hover:bg-brand-hover"
-              >
-                Bắt đầu dùng thử
-              </Link>
-            </>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setMobileOpen((v) => !v)}
-          aria-label={mobileOpen ? "Đóng menu" : "Mở menu"}
-          className="flex h-11 w-11 items-center justify-center rounded-lg text-ink-secondary hover:bg-subtle md:hidden cursor-pointer"
+        <Button
+          variant="secondary"
+          size="sm"
+          asChild
+          className="px-4"
         >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-        </button>
-      </div>
+          <Link href={user ? getHomeRouteForRole(user.role) : "/login"}>
+            {user ? "Vào cổng làm việc" : "Đăng nhập"}
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </Button>
+      </header>
+    );
+  }
 
-      {mobileOpen && (
-        <div className="border-t border-slate-200 bg-surface px-4 py-4 shadow-elevated md:hidden">
-          <div className="flex flex-col gap-1.5">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
-                className="flex min-h-[44px] items-center rounded-lg px-3 text-sm font-medium text-ink-secondary hover:bg-subtle hover:text-ink-primary"
-              >
-                {item.label}
-              </Link>
-            ))}
-            <div className="mt-2 flex flex-col gap-2 border-t border-slate-200 pt-3">
-              {user ? (
-                <Link
-                  href={getHomeRouteForRole(user.role)}
-                  onClick={() => setMobileOpen(false)}
-                  className="flex min-h-[44px] items-center justify-center rounded-lg bg-brand px-4 text-sm font-medium text-white"
-                >
-                  Vào cổng làm việc
-                </Link>
-              ) : (
-                <>
-                  <Link
-                    href="/login"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex min-h-[44px] items-center justify-center rounded-lg border border-slate-300 px-4 text-sm font-medium text-ink-primary"
-                  >
-                    Đăng nhập
-                  </Link>
-                  <Link
-                    href="/login?mode=register"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex min-h-[44px] items-center justify-center rounded-lg bg-brand px-4 text-sm font-medium text-white"
-                  >
-                    Bắt đầu dùng thử
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+  return (
+    <header className="no-print border-b border-line/85 bg-canvas">
+      <div className="mx-auto flex min-h-[74px] max-w-[1392px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-2 md:px-9">
+        <Link
+          href="/"
+          className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-xl font-bold tracking-[-0.045em] text-ink"
+        >
+          <BrandMark tone="dark" />
+          <span className="text-[19px]">
+            VivaVerify
+            <span className="ml-1 text-[13px] font-semibold text-moss">AI</span>
+          </span>
+        </Link>
+
+        <nav
+          aria-label="Điều hướng chính"
+          className="order-3 flex w-full flex-wrap items-center gap-x-5 gap-y-0 text-sm font-medium whitespace-nowrap text-ink-muted sm:order-none sm:w-auto lg:gap-8"
+        >
+          {NAV_ITEMS.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="grid min-h-[44px] items-center transition-colors hover:text-ink"
+            >
+              {item.label}
+            </Link>
+          ))}
+        </nav>
+
+        <Button variant="primary" size="sm" asChild className="px-4 sm:px-5">
+          <Link href={user ? getHomeRouteForRole(user.role) : "/login"}>
+            {user ? "Vào cổng làm việc" : "Đăng nhập"}
+            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </Button>
+      </div>
     </header>
   );
 }

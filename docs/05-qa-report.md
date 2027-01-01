@@ -112,3 +112,27 @@
 | QA-IMP-02 | Low | `CODE-BUG` | Email trên 4 nút đăng nhập mẫu ở `/login` bị cắt đuôi (`...`) trong lưới 2 cột. | Chuyển sang bố cục 1 cột gọn trên bảng Navy trái; kiểm tra lại trình duyệt hiển thị đủ 100% email. | **Fixed & Verified** |
 | QA-IMP-03 | Medium | `CODE-BUG` | `Newsreader` (variable font có trục `opsz`) gây lỗi bộ nạp `@next/font/google` khi khai báo mảng `weight` tĩnh sau khi xóa sạch `.next/`. | Bỏ mảng `weight` tĩnh trên `Newsreader` trong `layout.tsx`; `npm run build` chạy sạch 31s không retry. | **Fixed & Verified** |
 | QA-IMP-04 | High | `CODE-BUG` | Trên Mobile `375×812`, `/student` bị tràn ngang ra `601px` do grid column thiếu `min-w-0` khiến `<select>` học phần phình theo độ dài `<option>`. | Thêm `min-w-0` cho các cột grid trên `/student` (`student/page.tsx`, `ConsentCameraStep.tsx`, `VivaRoom.tsx`) và `max-w-full min-w-0 truncate` trên `<select>`; kiểm tra lại `375×812` xác nhận `overflowCount = 0` (`<select> 287.55px`). | **Fixed & Verified** |
+
+---
+
+## Đại tu Toàn bộ 7 Màn hình theo Thiết kế Figma Make (`it-team-workflow` v2.0 — Warm Organic EdTech) — Trạng thái: PASS TOÀN BỘ
+- **Ngày kiểm thử:** 2027-01-01
+- **Tài liệu đối chiếu:** `docs/03a-ui-brief-prompt.md`, `docs/03-design-system.md` (v2.0 Frozen), `docs/decisions.md` (`DEC-14`)
+- **Phạm vi đã thay mới 100% (gỡ sạch giao diện cũ):**
+  - Hệ UI Kit chuẩn dựa trên **Radix UI** (`@radix-ui/react-dialog`, `@radix-ui/react-select`, `@radix-ui/react-radio-group`, `@radix-ui/react-tabs`, `@radix-ui/react-slot`) + `recharts` + `clsx` + `tailwind-merge` + `WorkspaceShell` (Slim Left Icon Rail) + `PublicHeader` nổi.
+  - Trang Showcase `/design-system` và toàn bộ 7 màn hình sản phẩm: `/`, `/login`, `/student` (4 trạng thái + Waveform TTS player), `/lecturer` (5 KPI Bento + bảng + Heatmap + Radix Review Drawer), `/proof/[code]` (in ấn `@media print`), `/billing` (VietQR Modal), `/admin` (5 tab quản trị).
+
+### 1. Bằng chứng kiểm định mới nhất
+| Kiểm tra | Phạm vi | Kết quả | Chi tiết |
+| :--- | :--- | :--- | :--- |
+| TypeScript & Strict ESLint | `npx tsc --noEmit` & `npm run lint` | **PASS (`exit 0`)** | `0` lỗi TypeScript, `✔ No ESLint warnings or errors`. |
+| Production Build | `npm run build` | **PASS (`exit 0`)** | Dựng sạch **10/10 routes** (`/` → `/student`, `/lecturer`, `/proof/[code]`, `/billing`, `/admin`, `/login`, `/design-system`). |
+| Live Browser E2E — `/design-system` & `/student` | `1440×900` & `375×812` | **PASS (5/5 kịch bản)** | 0 lỗi console, 0 lỗi mạng HTTP >= 400, 0 tràn ngang; Radix Select/Tabs/Radio/Dialog, Recharts, Waveform TTS & Focus Mode chạy mượt. |
+| Live Browser E2E — `/`, `/proof/[code]`, `/login`, `/lecturer`, `/billing`, `/admin` | `1440×900` & `375×812` | **PASS (6/6 routes)** | 0 lỗi console, 0 lỗi mạng HTTP >= 400, 0 tràn ngang trên toàn bộ 7 màn hình; ngăn kéo duyệt bài `/lecturer` hiển thị trọn vẹn trong khung nhìn (`x=860.36px`, `width=580px`, `right=1440.35px`). |
+
+### 2. Lỗi phát hiện khi kiểm thử trực tiếp & Đã sửa dứt điểm
+| ID | Mức độ | Phân loại | Mô tả | Nguyên nhân & Cách sửa | Trạng thái |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| QA-V2-01 | Low | `CODE-BUG` | Padding ngang nút pill (`Button` size `md`) bị sát chữ. | Class `px-4.5` của Tailwind v4 không có trên Tailwind v3.4.17. Đổi sang `px-4`/`px-5`/`px-6` chuẩn v3. | **Fixed & Verified** |
+| QA-V2-02 | Low | `CODE-BUG` | Nhãn thẻ KPI trên mobile `375px` bị cắt đuôi `...`. | Bỏ `truncate` trên `StatCard.tsx`, dùng `text-xs leading-snug sm:text-sm` để xuống 2 dòng thoáng. | **Fixed & Verified** |
+| QA-V2-03 | High | `CODE-BUG` | Ngăn kéo `SessionReviewDrawer` trên `/lecturer` bị đứng ngoài mép phải (`x = 1440px`) khi mở ở `1440×900`. | Animation `animate-drawer-in` giữ trạng thái `translateX(100%)` trên môi trường giảm chuyển động/headless. Gỡ keyframe dịch ngang để ngăn kéo cố định chắc chắn tại `fixed inset-y-0 right-0`; kiểm thử lại xác nhận hiển thị đầy đủ tại `x = 860.36px..1440px`. | **Fixed & Verified** |

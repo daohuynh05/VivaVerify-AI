@@ -2,15 +2,15 @@
 
 import * as React from "react";
 import {
-  ArrowLeft,
+  ArrowRight,
   Camera,
-  CheckCircle2,
-  Clock,
+  Clock3,
   FileCheck2,
+  LogOut,
   ShieldCheck,
   VideoOff,
 } from "lucide-react";
-import { Alert, Badge, Button, Card } from "@/components/ui";
+import { Alert, Badge, BrandMark, Button, Card } from "@/components/ui";
 import { useWebcam } from "@/hooks/useWebcam";
 import { apiFetch, ApiError } from "@/lib/api";
 import type { VivaSessionDetail } from "@/types";
@@ -26,8 +26,13 @@ export function ConsentCameraStep({
   onVerified,
   onExit,
 }: ConsentCameraStepProps) {
-  const { videoRef, active: cameraActive, error: camError, startCamera, stopCamera } =
-    useWebcam();
+  const {
+    videoRef,
+    active: cameraActive,
+    error: camError,
+    startCamera,
+    stopCamera,
+  } = useWebcam();
   const [consentChecked, setConsentChecked] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState("");
@@ -52,7 +57,9 @@ export function ConsentCameraStep({
             face_match_score: cameraActive ? 0.96 : 0.0,
             camera_available: cameraActive,
             device_info:
-              typeof navigator !== "undefined" ? navigator.userAgent.slice(0, 180) : "",
+              typeof navigator !== "undefined"
+                ? navigator.userAgent.slice(0, 180)
+                : "",
           }),
         }
       );
@@ -60,7 +67,9 @@ export function ConsentCameraStep({
       onVerified(updated);
     } catch (err) {
       setError(
-        err instanceof ApiError ? err.detail : "Không thể xác nhận bước kiểm tra đầu vào."
+        err instanceof ApiError
+          ? err.detail
+          : "Không thể xác nhận bước kiểm tra đầu vào."
       );
     } finally {
       setSubmitting(false);
@@ -69,65 +78,75 @@ export function ConsentCameraStep({
 
   return (
     <div className="min-h-screen bg-canvas">
-      {/* Committed Deep Navy Focus Mode Header */}
-      <header className="sticky top-0 z-30 border-b border-slate-800 bg-navy text-white shadow-sm">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto max-w-[1160px] px-4 py-4 sm:px-6 sm:py-5">
+        {/* Warm Calm Focus Top Header */}
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#dedbd0] pb-3.5">
           <div className="flex min-w-0 items-center gap-3">
-            <span
-              className={`shrink-0 rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wide ${
-                session.mode === "verified"
-                  ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-inset ring-emerald-400/30"
-                  : "bg-blue-500/20 text-blue-200 ring-1 ring-inset ring-blue-400/30"
-              }`}
-            >
-              {session.mode === "verified" ? "VERIFIED FOCUS" : "MOCK FOCUS"}
-            </span>
-            <p className="truncate text-sm font-semibold text-white">
-              {session.assignment_title}
-            </p>
+            <BrandMark tone="sage" />
+            <div className="min-w-0">
+              <p className="text-sm font-bold tracking-tight text-ink">
+                VivaVerify AI
+              </p>
+              <p className="text-xs text-ink-muted">
+                Kiểm tra đầu vào &amp; Đồng thuận NĐ 13
+              </p>
+            </div>
           </div>
-          <button
-            type="button"
+
+          <Button
+            variant="secondary"
+            size="sm"
             onClick={() => {
               stopCamera();
               onExit();
             }}
-            className="inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 text-xs font-medium text-slate-200 transition-colors hover:bg-white/15 hover:text-white cursor-pointer"
           >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <LogOut className="h-4 w-4" aria-hidden="true" />
             Về danh sách
-          </button>
-        </div>
-      </header>
+          </Button>
+        </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-10">
-        <div className="grid gap-6 lg:grid-cols-12 lg:items-start">
-          {/* Left: Camera Presence Chamber */}
-          <Card variant="default" padding="md" className="min-w-0 lg:col-span-5">
+        <div className="py-5">
+          <Badge tone={session.mode === "verified" ? "sky" : "neutral"}>
+            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+            {session.mode === "verified" ? "VERIFIED FOCUS" : "MOCK FOCUS"}
+          </Badge>
+          <h1 className="mt-2.5 text-2xl font-bold tracking-[-0.05em] text-ink sm:text-3xl">
+            {session.assignment_title}
+          </h1>
+        </div>
+
+        <div className="grid gap-5 lg:grid-cols-12 lg:items-start">
+          {/* Left: Calm Sage Camera Chamber */}
+          <Card padding="md" className="min-w-0 lg:col-span-5">
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-base font-bold text-ink-primary">
-                Kiểm tra Camera hiện diện
+              <h2 className="text-base font-bold text-ink">
+                Kiểm tra camera hiện diện
               </h2>
-              <Badge tone={cameraActive ? "verified" : "neutral"}>
+              <Badge tone={cameraActive ? "mint" : "neutral"}>
                 {cameraActive ? "Đã kết nối" : "Chưa bật"}
               </Badge>
             </div>
 
-            <div className="mt-4 flex aspect-video items-center justify-center overflow-hidden rounded-xl border border-slate-800/30 bg-navy">
+            <div className="relative mt-4 grid aspect-video place-items-center overflow-hidden rounded-[16px] border border-[#d8dfd1] bg-[#e9eee4]">
               {cameraActive ? (
                 <video
                   ref={videoRef}
                   autoPlay
                   playsInline
                   muted
-                  className="h-full w-full object-cover"
+                  className="h-full w-full -scale-x-100 object-cover"
                 />
               ) : (
-                <div className="flex flex-col items-center gap-2 px-4 text-center text-slate-300">
-                  <VideoOff className="h-6 w-6 text-slate-400" aria-hidden="true" />
-                  <span className="text-xs">Camera chưa được kích hoạt</span>
+                <div className="flex flex-col items-center gap-2 px-4 text-center text-moss">
+                  <VideoOff className="h-6 w-6" strokeWidth={1.5} aria-hidden="true" />
+                  <span className="text-sm font-medium">Camera chưa bật</span>
                 </div>
               )}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-2.5 rounded-xl border border-[#aebca7]/55"
+              />
             </div>
 
             {camError && (
@@ -138,59 +157,71 @@ export function ConsentCameraStep({
 
             <div className="mt-4">
               <Button
-                variant={cameraActive ? "secondary" : "primary"}
+                variant={cameraActive ? "secondary" : "mint"}
                 className="w-full"
                 onClick={() => void startCamera()}
               >
                 <Camera className="h-4 w-4" aria-hidden="true" />
-                {cameraActive ? "Kiểm tra lại Camera" : "Bật kiểm tra Camera"}
+                {cameraActive ? "Kiểm tra lại camera" : "Bật kiểm tra camera"}
               </Button>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-ink-muted">
-              Phiên bản V1 chỉ kiểm tra hiện diện camera phía trình duyệt (không lưu video thô).
-              Kiến trúc đã sẵn sàng nâng cấp nhận diện khuôn mặt ở V2.
+              Camera chỉ xem tại chỗ trên trình duyệt để kiểm tra hiện diện (không ghi hình lưu trữ).
             </p>
           </Card>
 
-          {/* Right: ND 13 Consent Folio (No eyebrow kicker, no nested box) */}
-          <Card variant="elevated" padding="lg" className="flex min-w-0 flex-col justify-between lg:col-span-7">
+          {/* Right: ND 13 Consent Card */}
+          <Card padding="lg" className="flex min-w-0 flex-col justify-between lg:col-span-7">
             <div>
-              <h1 className="font-display text-2xl font-semibold leading-snug text-ink-primary">
+              <h2 className="text-xl font-bold tracking-[-0.04em] text-ink">
                 Xác nhận quy tắc phòng thi &amp; Nghị định 13
-              </h1>
-              <p className="mt-1.5 text-sm text-ink-secondary">
-                Kiểm tra thông tin phiên thi đã trích xuất và ký đồng thuận trước khi mở câu hỏi đầu tiên.
+              </h2>
+              <p className="mt-1 text-sm text-ink-muted">
+                Kiểm tra tóm tắt trích xuất bài nộp và đồng ý xử lý dữ liệu trước khi bắt đầu câu 1.
               </p>
 
-              <ul className="mt-6 divide-y divide-slate-200/80 border-y border-slate-200/80 text-sm text-ink-secondary">
+              <ul className="mt-5 divide-y divide-line border-y border-line text-sm text-ink-muted">
                 <li className="flex items-start gap-3 py-3.5">
-                  <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                  <FileCheck2
+                    className="mt-0.5 h-4 w-4 shrink-0 text-moss"
+                    aria-hidden="true"
+                  />
                   <span>
                     Đã trích xuất thành công{" "}
-                    <strong className="font-semibold text-ink-primary">
+                    <strong className="font-semibold text-ink">
                       {session.claims.length} luận điểm
                     </strong>{" "}
                     từ tệp{" "}
-                    <span className="font-mono text-xs text-ink-primary">
+                    <span className="font-mono text-xs text-ink">
                       {session.document_filename}
                     </span>
                     .
                   </span>
                 </li>
                 <li className="flex items-start gap-3 py-3.5">
-                  <Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+                  <Clock3
+                    className="mt-0.5 h-4 w-4 shrink-0 text-moss"
+                    aria-hidden="true"
+                  />
                   <span>
                     Phiên gồm{" "}
-                    <strong className="font-semibold text-ink-primary">
+                    <strong className="font-semibold text-ink">
                       {session.max_questions} câu hỏi Socratic
                     </strong>{" "}
-                    trong khoảng {session.time_limit_minutes} phút; mỗi câu được xin diễn đạt lại 1 lần không trừ điểm.
+                    ({session.time_limit_minutes} phút); mỗi câu được bấm{" "}
+                    <strong className="font-semibold text-ink">
+                      Xin hỏi cách khác
+                    </strong>{" "}
+                    tối đa 1 lần không trừ điểm.
                   </span>
                 </li>
                 <li className="flex items-start gap-3 py-3.5">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-verified" aria-hidden="true" />
+                  <ShieldCheck
+                    className="mt-0.5 h-4 w-4 shrink-0 text-moss"
+                    aria-hidden="true"
+                  />
                   <span>
-                    Hệ thống ghi nhận số lần rời tab trình duyệt để hỗ trợ đánh giá liêm chính; văn bản bài nộp thô được lên lịch xóa tự động sau 30 ngày theo Nghị định 13/2023/NĐ-CP.
+                    Hệ thống chỉ ghi nhận số lượt rời tab hỗ trợ liêm chính; văn bản bài nộp thô được lên lịch xóa tự động sau 30 ngày theo NĐ 13/2023/NĐ-CP.
                   </span>
                 </li>
               </ul>
@@ -201,20 +232,20 @@ export function ConsentCameraStep({
                 </Alert>
               )}
 
-              <label className="mt-5 flex min-h-[48px] items-start gap-3 rounded-xl border border-slate-200 bg-canvas p-4 transition-colors hover:border-brand/50 cursor-pointer">
+              <label className="mt-5 flex min-h-[48px] items-start gap-3 rounded-2xl border border-line bg-[#f7f6f0] p-4 transition-colors hover:border-[#b5bfaa] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={consentChecked}
                   onChange={(e) => setConsentChecked(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-brand focus:ring-brand"
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-moss"
                 />
-                <span className="text-sm font-medium text-ink-primary">
+                <span className="text-sm font-medium text-ink">
                   Tôi đồng ý với điều khoản xử lý dữ liệu theo Nghị định 13/2023/NĐ-CP và cam kết tự trả lời trung thực.
                 </span>
               </label>
             </div>
 
-            <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-slate-200/80 pt-5">
+            <div className="mt-6 flex flex-wrap justify-end gap-2.5 border-t border-line pt-5">
               <Button
                 variant="secondary"
                 onClick={() => {
@@ -225,19 +256,19 @@ export function ConsentCameraStep({
                 Quay lại
               </Button>
               <Button
-                variant="verified"
+                variant="primary"
                 size="lg"
                 loading={submitting}
                 disabled={!consentChecked}
                 onClick={() => void handleConfirm()}
               >
-                <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                 Xác nhận &amp; Bắt đầu Câu 1
+                {!submitting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
               </Button>
             </div>
           </Card>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

@@ -1,13 +1,28 @@
 import * as React from "react";
+import { cn } from "@/lib/cn";
 
-export type BadgeTone = "neutral" | "brand" | "verified" | "warning" | "danger";
+export type BadgeTone =
+  | "mint"
+  | "peach"
+  | "sky"
+  | "rose"
+  | "neutral"
+  // Backwards-compatible semantic aliases
+  | "brand"
+  | "verified"
+  | "warning"
+  | "danger";
 
 const toneClasses: Record<BadgeTone, string> = {
-  neutral: "bg-slate-100/90 text-slate-700 border-slate-200/90",
-  brand: "bg-blue-50/90 text-blue-800 border-blue-200/90",
-  verified: "bg-emerald-50/90 text-emerald-800 border-emerald-200/90",
-  warning: "bg-amber-50/90 text-amber-800 border-amber-200/90",
-  danger: "bg-rose-50/90 text-rose-800 border-rose-200/90",
+  mint: "bg-mint text-mint-ink border-transparent",
+  peach: "bg-apricot text-apricot-ink border-transparent",
+  sky: "bg-skywash text-skywash-ink border-transparent",
+  rose: "bg-rosewash text-rosewash-ink border-transparent",
+  neutral: "bg-[#efede5] text-[#514f43] border-transparent",
+  brand: "bg-skywash text-skywash-ink border-transparent",
+  verified: "bg-mint text-mint-ink border-transparent",
+  warning: "bg-apricot text-apricot-ink border-transparent",
+  danger: "bg-rosewash text-rosewash-ink border-transparent",
 };
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
@@ -15,14 +30,18 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 export function Badge({
-  tone = "neutral",
-  className = "",
+  tone = "mint",
+  className,
   children,
   ...rest
 }: BadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-medium tracking-tight ${toneClasses[tone]} ${className}`}
+      className={cn(
+        "inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold leading-4",
+        toneClasses[tone],
+        className
+      )}
       {...rest}
     >
       {children}

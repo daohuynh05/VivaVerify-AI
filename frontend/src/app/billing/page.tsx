@@ -2,14 +2,40 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import { Check, QrCode, Receipt } from "lucide-react";
-import { CheckoutQrModal, type InvoiceModalData } from "@/components/billing/CheckoutQrModal";
+import {
+  Building2,
+  Check,
+  GraduationCap,
+  QrCode,
+  Receipt,
+  School,
+  ShieldCheck,
+} from "lucide-react";
+import {
+  CheckoutQrModal,
+  type InvoiceModalData,
+} from "@/components/billing/CheckoutQrModal";
 import { AppShell } from "@/components/layout/AppShell";
 import { PublicHeader } from "@/components/layout/PublicHeader";
-import { Alert, Badge, Button, Card, EmptyState, Skeleton, Tabs } from "@/components/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  RadixTabs,
+  RadixTabsList,
+  RadixTabsTrigger,
+  Skeleton,
+} from "@/components/ui";
 import { useAuth } from "@/hooks/useAuth";
 import { apiFetch, ApiError, formatDateVi, formatVnd } from "@/lib/api";
-import type { CheckoutResponse, PricingPlanItem, TransactionItem } from "@/types";
+import { cn } from "@/lib/cn";
+import type {
+  CheckoutResponse,
+  PricingPlanItem,
+  TransactionItem,
+} from "@/types";
 
 type SegmentTab = "all" | "b2c_student" | "b2b_edu" | "b2b_hr";
 
@@ -23,25 +49,35 @@ export default function BillingPage() {
   const [txs, setTxs] = React.useState<TransactionItem[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [segment, setSegment] = React.useState<SegmentTab>("all");
-  const [creatingPlanId, setCreatingPlanId] = React.useState<number | null>(null);
-  const [activeInvoice, setActiveInvoice] = React.useState<InvoiceModalData | null>(null);
+  const [creatingPlanId, setCreatingPlanId] = React.useState<number | null>(
+    null
+  );
+  const [activeInvoice, setActiveInvoice] =
+    React.useState<InvoiceModalData | null>(null);
   const [error, setError] = React.useState("");
 
+  const userId = user?.id;
   const loadBilling = React.useCallback(async () => {
     setError("");
     try {
       const planList = await apiFetch<PricingPlanItem[]>("/api/billing/plans");
       setPlans(planList);
-      if (user) {
-        const myTx = await apiFetch<TransactionItem[]>("/api/billing/my-transactions");
+      if (userId) {
+        const myTx = await apiFetch<TransactionItem[]>(
+          "/api/billing/my-transactions"
+        );
         setTxs(myTx);
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Không tải được bảng giá gói cước.");
+      setError(
+        err instanceof ApiError
+          ? err.detail
+          : "Không tải được bảng giá gói cước."
+      );
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [userId]);
 
   React.useEffect(() => {
     if (!authLoading) {
@@ -64,7 +100,9 @@ export default function BillingPage() {
       setActiveInvoice(inv);
       void loadBilling();
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Không tạo được hóa đơn VietQR.");
+      setError(
+        err instanceof ApiError ? err.detail : "Không tạo được hóa đơn VietQR."
+      );
     } finally {
       setCreatingPlanId(null);
     }
@@ -74,107 +112,161 @@ export default function BillingPage() {
     segment === "all" ? plans : plans.filter((p) => p.segment === segment);
 
   const content = (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold text-ink-primary sm:text-3xl">
-          Bảng giá & Thanh toán VietQR
+    <div className="mx-auto max-w-[1120px] space-y-8">
+      {/* Centered Hero matching Thanh toán.png 1:1 */}
+      <section className="text-center">
+        <Badge tone="mint">
+          <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+          Bảng giá theo nhu cầu
+        </Badge>
+        <h1 className="mt-4 text-[clamp(2rem,4.5vw,3.5rem)] font-bold leading-tight tracking-[-0.06em] text-ink">
+          Chọn gói phù hợp
         </h1>
-        <p className="mt-1 text-sm text-ink-secondary">
-          Minh bạch hạn mức từng phân khúc. Giao dịch chuyển khoản đúng mã tự động cộng lượt qua Webhook hoặc duyệt bởi quản trị viên.
+        <p className="mx-auto mt-3 max-w-[560px] text-sm leading-relaxed text-ink-muted">
+          Từ luyện tập cá nhân đến đánh giá theo học phần đại học hoặc vị trí tuyển dụng kỹ thuật. Chuyển khoản VietQR tự động cộng lượt.
         </p>
-      </div>
+      </section>
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      <Tabs<SegmentTab>
-        value={segment}
-        onChange={setSegment}
-        options={[
-          { id: "all", label: "Tất cả gói", badge: plans.length },
-          { id: "b2c_student", label: "Sinh viên (B2C)" },
-          { id: "b2b_edu", label: "Đại học (B2B)" },
-          { id: "b2b_hr", label: "Doanh nghiệp HR (B2B)" },
-        ]}
-      />
+      <div className="flex justify-center">
+        <RadixTabs
+          value={segment}
+          onValueChange={(v) => setSegment(v as SegmentTab)}
+        >
+          <RadixTabsList variant="pills" aria-label="Phân khúc gói cước">
+            <RadixTabsTrigger value="all" variant="pills">
+              Tất cả ({plans.length})
+            </RadixTabsTrigger>
+            <RadixTabsTrigger value="b2c_student" variant="pills">
+              Sinh viên
+            </RadixTabsTrigger>
+            <RadixTabsTrigger value="b2b_edu" variant="pills">
+              Đại học
+            </RadixTabsTrigger>
+            <RadixTabsTrigger value="b2b_hr" variant="pills">
+              Tuyển dụng
+            </RadixTabsTrigger>
+          </RadixTabsList>
+        </RadixTabs>
+      </div>
 
       {loading ? (
-        <div className="grid gap-5 md:grid-cols-3">
-          <Skeleton className="h-72 w-full" />
-          <Skeleton className="h-72 w-full" />
-          <Skeleton className="h-72 w-full" />
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <Skeleton className="h-80 w-full" />
+          <Skeleton className="h-80 w-full" />
+          <Skeleton className="h-80 w-full" />
         </div>
       ) : visiblePlans.length === 0 ? (
         <EmptyState
           title="Chưa có gói cước trong phân khúc này"
-          description="Chuyển sang tab Tất cả gói để xem đầy đủ các lựa chọn."
+          description="Chuyển sang tab Tất cả để xem đầy đủ các lựa chọn."
         />
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {visiblePlans.map((plan) => (
-            <Card key={plan.id} padding="lg" className="flex flex-col justify-between">
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <Badge tone={plan.segment === "b2c_student" ? "brand" : "verified"}>
-                    {plan.segment === "b2c_student"
-                      ? "Sinh viên B2C"
-                      : plan.segment === "b2b_edu"
-                      ? "Đại học B2B"
-                      : "HR Tech B2B"}
-                  </Badge>
-                  <span className="font-mono text-xs text-ink-muted">{plan.code}</span>
+          {visiblePlans.map((plan, idx) => {
+            const Icon =
+              plan.segment === "b2c_student"
+                ? GraduationCap
+                : plan.segment === "b2b_edu"
+                ? School
+                : Building2;
+            const highlighted = idx % 2 === 1;
+            return (
+              <article
+                key={plan.id}
+                className={cn(
+                  "flex flex-col justify-between rounded-[24px] border p-6 sm:p-7",
+                  highlighted
+                    ? "border-[#c9d5c2] bg-[#edf1e8]"
+                    : "border-line bg-paper"
+                )}
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-mint text-moss">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </span>
+                    <Badge
+                      tone={plan.segment === "b2c_student" ? "sky" : "mint"}
+                    >
+                      {plan.segment === "b2c_student"
+                        ? "Sinh viên B2C"
+                        : plan.segment === "b2b_edu"
+                        ? "Đại học B2B"
+                        : "HR Tech B2B"}
+                    </Badge>
+                  </div>
+
+                  <h2 className="mt-4 text-xl font-bold tracking-tight text-ink">
+                    {plan.name}
+                  </h2>
+                  <div className="mt-2">
+                    <p className="font-mono text-[30px] font-semibold tracking-tight tabular-nums text-ink">
+                      {formatVnd(plan.price_vnd)}
+                    </p>
+                    <p className="mt-0.5 text-xs text-ink-muted">
+                      Chu kỳ: {plan.billing_cycle} · Mã gói{" "}
+                      <span className="font-mono">{plan.code}</span>
+                    </p>
+                  </div>
+
+                  <ul className="mt-5 space-y-2.5 border-t border-line pt-4 text-sm text-ink">
+                    {plan.verified_quota_grant > 0 && (
+                      <li className="flex items-start gap-2">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-moss" />
+                        <span>
+                          Cấp{" "}
+                          <strong>{plan.verified_quota_grant}</strong> lượt
+                          Verified Viva
+                        </span>
+                      </li>
+                    )}
+                    {plan.mock_quota_grant > 0 && (
+                      <li className="flex items-start gap-2">
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-moss" />
+                        <span>
+                          Cấp{" "}
+                          <strong>
+                            {plan.mock_quota_grant >= 999
+                              ? "Không giới hạn"
+                              : plan.mock_quota_grant}
+                          </strong>{" "}
+                          lượt Mock Viva
+                        </span>
+                      </li>
+                    )}
+                    {plan.features.map((feat, fIdx) => (
+                      <li
+                        key={fIdx}
+                        className="flex items-start gap-2 text-ink-muted"
+                      >
+                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-moss" />
+                        <span>{feat}</span>
+                      </li>
+                    ))}
+                  </ul>
                 </div>
 
-                <h2 className="mt-3 text-lg font-bold text-ink-primary">{plan.name}</h2>
-                <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-ink-primary">
-                  {formatVnd(plan.price_vnd)}
-                  <span className="ml-1 font-sans text-xs font-normal text-ink-muted">
-                    / {plan.billing_cycle}
-                  </span>
-                </p>
-
-                <ul className="mt-4 space-y-2 border-t border-slate-200 pt-4 text-sm text-ink-secondary">
-                  {plan.verified_quota_grant > 0 && (
-                    <li className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-verified" />
-                      <span>
-                        Cấp <strong className="text-ink-primary">{plan.verified_quota_grant}</strong> lượt Verified Viva
-                      </span>
-                    </li>
-                  )}
-                  {plan.mock_quota_grant > 0 && (
-                    <li className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-                      <span>
-                        Cấp <strong className="text-ink-primary">{plan.mock_quota_grant >= 999 ? "Không giới hạn" : plan.mock_quota_grant}</strong> lượt Mock Viva
-                      </span>
-                    </li>
-                  )}
-                  {plan.features.map((feat, idx) => (
-                    <li key={idx} className="flex items-start gap-2">
-                      <Check className="mt-0.5 h-4 w-4 shrink-0 text-ink-muted" />
-                      <span>{feat}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <Button
-                className="mt-6 w-full"
-                loading={creatingPlanId === plan.id}
-                onClick={() => void handleCheckout(plan.id)}
-              >
-                <QrCode className="h-4 w-4" aria-hidden="true" />
-                {user ? "Tạo mã VietQR thanh toán" : "Đăng nhập để đăng ký"}
-              </Button>
-            </Card>
-          ))}
+                <Button
+                  variant={highlighted ? "primary" : "secondary"}
+                  className="mt-6 w-full"
+                  loading={creatingPlanId === plan.id}
+                  onClick={() => void handleCheckout(plan.id)}
+                >
+                  <QrCode className="h-4 w-4" aria-hidden="true" />
+                  {user ? "Tạo mã VietQR thanh toán" : "Đăng nhập để đăng ký"}
+                </Button>
+              </article>
+            );
+          })}
         </div>
       )}
 
       {user && (
-        <Card padding="none">
-          <div className="border-b border-slate-200 px-5 py-4">
-            <h2 className="text-base font-semibold text-ink-primary">
+        <Card variant="default" padding="none" className="overflow-hidden">
+          <div className="border-b border-line bg-[#f7f6f0] px-6 py-4">
+            <h2 className="text-base font-bold text-ink">
               Lịch sử giao dịch của tôi
             </h2>
           </div>
@@ -182,7 +274,7 @@ export default function BillingPage() {
           {txs.length === 0 ? (
             <div className="p-6">
               <EmptyState
-                className="border-0 py-6"
+                className="border-0 bg-transparent py-6"
                 icon={<Receipt className="h-5 w-5" />}
                 title="Chưa có giao dịch nào"
                 description="Chọn gói cước phù hợp phía trên để tạo mã chuyển khoản VietQR."
@@ -191,8 +283,8 @@ export default function BillingPage() {
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[600px] border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-slate-200 bg-subtle text-xs font-semibold uppercase tracking-wide text-ink-secondary">
+                <thead className="bg-[#efede4] text-xs font-semibold text-ink-muted">
+                  <tr>
                     <th className="px-5 py-3">Mã CK</th>
                     <th className="px-4 py-3">Gói cước</th>
                     <th className="px-4 py-3">Số tiền</th>
@@ -201,24 +293,26 @@ export default function BillingPage() {
                     <th className="px-5 py-3 text-right">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-line">
                   {txs.map((t) => (
-                    <tr key={t.id}>
-                      <td className="px-5 py-3.5 font-mono text-xs font-semibold text-ink-primary">
+                    <tr key={t.id} className="hover:bg-[#f6f4ed]">
+                      <td className="px-5 py-3.5 font-mono text-xs font-semibold text-ink">
                         {t.transfer_code}
                       </td>
-                      <td className="px-4 py-3.5 text-ink-primary">{t.plan_name}</td>
-                      <td className="px-4 py-3.5 font-mono tabular-nums text-ink-primary">
+                      <td className="px-4 py-3.5 font-medium text-ink">
+                        {t.plan_name}
+                      </td>
+                      <td className="px-4 py-3.5 font-mono tabular-nums text-ink">
                         {formatVnd(t.amount_vnd)}
                       </td>
                       <td className="px-4 py-3.5">
                         <Badge
                           tone={
                             t.status === "paid"
-                              ? "verified"
+                              ? "mint"
                               : t.status === "rejected"
-                              ? "danger"
-                              : "warning"
+                              ? "rose"
+                              : "peach"
                           }
                         >
                           {t.status === "paid"
@@ -281,9 +375,9 @@ export default function BillingPage() {
   }
 
   return (
-    <div className="min-h-screen bg-canvas">
+    <div className="min-h-screen bg-canvas text-ink">
       <PublicHeader />
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">{content}</main>
+      <main className="px-4 py-10 sm:px-6">{content}</main>
     </div>
   );
 }

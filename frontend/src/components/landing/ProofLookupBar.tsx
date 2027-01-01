@@ -1,8 +1,9 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Search } from "lucide-react";
 import { Button } from "@/components/ui";
 
 export function ProofLookupBar() {
@@ -15,7 +16,7 @@ export function ProofLookupBar() {
     e.preventDefault();
     const cleaned = code.trim().toUpperCase();
     if (!cleaned) {
-      setError("Vui lòng nhập mã Chứng thư (ví dụ VV-2027-A1B2C3).");
+      setError("Vui lòng nhập mã Chứng thư (ví dụ VV-2026-PTIT-8841).");
       return;
     }
     setError("");
@@ -24,45 +25,57 @@ export function ProofLookupBar() {
   };
 
   return (
-    <div className="mt-9 max-w-xl">
-      <label
-        htmlFor="hero-proof-code"
-        className="block text-xs font-medium text-ink-muted"
+    <section
+      id="tra-cuu"
+      aria-labelledby="lookup-title"
+      className="min-w-0 scroll-mt-5 rounded-[24px] border border-line bg-paper p-4 sm:px-5"
+    >
+      <h2
+        id="lookup-title"
+        className="flex items-center gap-2 text-sm font-bold text-ink"
       >
-        Tra cứu Chứng thư công khai theo mã định danh
-      </label>
+        <Search className="h-4 w-4 text-moss" aria-hidden="true" />
+        Tra cứu chứng thư công khai
+      </h2>
       <form
         onSubmit={handleSubmit}
-        className="mt-2 flex flex-col gap-2 rounded-xl border border-slate-300/90 bg-surface p-1.5 shadow-card transition-shadow focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/15 sm:flex-row sm:items-center"
+        className="mt-2.5 flex flex-wrap gap-2"
         aria-label="Tra cứu Chứng thư công khai"
       >
-        <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted"
-            aria-hidden="true"
-          />
-          <input
-            id="hero-proof-code"
-            type="text"
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-              if (error) setError("");
-            }}
-            placeholder="Nhập mã Chứng thư (vd: VV-2027-A1B2C3)"
-            className="min-h-[44px] w-full rounded-lg bg-transparent pl-9 pr-3 font-mono text-sm text-ink-primary placeholder:font-sans placeholder:text-ink-muted focus:outline-none"
-          />
-        </div>
-        <Button type="submit" loading={navigating} className="min-h-[44px] shrink-0">
+        <input
+          type="text"
+          value={code}
+          onChange={(e) => {
+            setCode(e.target.value);
+            if (error) setError("");
+          }}
+          aria-label="Mã chứng thư công khai"
+          placeholder="VV-2026-PTIT-8841"
+          autoComplete="off"
+          spellCheck={false}
+          className="min-h-[44px] min-w-0 flex-[1_1_12rem] rounded-xl border border-line bg-white px-3.5 py-2 font-mono text-sm text-ink placeholder:text-ink-muted focus:border-moss focus:outline-none"
+        />
+        <Button
+          type="submit"
+          loading={navigating}
+          className="flex-1 sm:flex-none"
+        >
           Tra cứu
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          {!navigating && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
         </Button>
       </form>
       {error && (
-        <p role="alert" className="mt-2 text-xs font-medium text-danger">
+        <p role="alert" className="mt-2 text-xs font-semibold text-rosewash-ink">
           {error}
         </p>
       )}
-    </div>
+      <Link
+        href="/proof/VV-2026-PTIT-8841"
+        className="mt-1 inline-flex min-h-[40px] items-center gap-1.5 rounded-md text-sm font-semibold text-moss hover:underline"
+      >
+        Xem chứng thư mẫu
+        <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+      </Link>
+    </section>
   );
 }

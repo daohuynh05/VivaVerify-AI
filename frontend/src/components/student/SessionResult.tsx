@@ -2,18 +2,27 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, Check, Copy, ExternalLink, RotateCcw } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Check,
+  Copy,
+  RotateCcw,
+} from "lucide-react";
 import { Alert, Badge, Button, Card } from "@/components/ui";
 import { formatDateVi, formatScore } from "@/lib/api";
 import type { DiagnosisLabel, VivaSessionDetail } from "@/types";
 
 const DIAG_LABELS: Record<
   DiagnosisLabel,
-  { label: string; tone: "verified" | "warning" | "danger" }
+  { label: string; tone: "mint" | "peach" | "rose" }
 > = {
-  genuine_mastery: { label: "Làm chủ Kiến thức Thật", tone: "verified" },
-  cognitive_misconception: { label: "Tự làm — Có Ngộ nhận Tư duy", tone: "warning" },
-  surface_ai_copy: { label: "Cảnh báo Sao chép AI Rỗng", tone: "danger" },
+  genuine_mastery: { label: "Làm chủ Kiến thức Thật", tone: "mint" },
+  cognitive_misconception: {
+    label: "Tự làm — Có Ngộ nhận Tư duy",
+    tone: "peach",
+  },
+  surface_ai_copy: { label: "Cảnh báo Sao chép AI Rỗng", tone: "rose" },
 };
 
 export interface SessionResultProps {
@@ -23,7 +32,9 @@ export interface SessionResultProps {
 
 export function SessionResult({ session, onBack }: SessionResultProps) {
   const [copied, setCopied] = React.useState(false);
-  const diag = session.diagnosis_label ? DIAG_LABELS[session.diagnosis_label] : null;
+  const diag = session.diagnosis_label
+    ? DIAG_LABELS[session.diagnosis_label]
+    : null;
   const finalScore = session.lecturer_final_score ?? session.overall_score;
 
   const copyProofUrl = async () => {
@@ -39,7 +50,7 @@ export function SessionResult({ session, onBack }: SessionResultProps) {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 pb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button variant="secondary" size="sm" onClick={onBack}>
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -48,10 +59,14 @@ export function SessionResult({ session, onBack }: SessionResultProps) {
 
         {session.proof_card_code && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={() => void copyProofUrl()}>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => void copyProofUrl()}
+            >
               {copied ? (
                 <>
-                  <Check className="h-4 w-4 text-verified" aria-hidden="true" />
+                  <Check className="h-4 w-4 text-moss" aria-hidden="true" />
                   Đã sao chép liên kết
                 </>
               ) : (
@@ -61,96 +76,109 @@ export function SessionResult({ session, onBack }: SessionResultProps) {
                 </>
               )}
             </Button>
-            <Link
-              href={`/proof/${session.proof_card_code}`}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg bg-brand px-3.5 py-1.5 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-hover"
-            >
-              Mở Chứng thư công khai
-              <ExternalLink className="h-4 w-4" aria-hidden="true" />
-            </Link>
+            <Button variant="primary" size="sm" asChild>
+              <Link href={`/proof/${session.proof_card_code}`}>
+                Mở Chứng thư công khai
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </Button>
           </div>
         )}
       </div>
 
-      {/* Executive Assessment Summary Folio (Deep Navy Masthead + Hairline Rubric Ledger) */}
-      <Card variant="elevated" padding="none" className="overflow-hidden">
-        <div className="flex flex-col justify-between gap-4 bg-navy px-6 py-6 text-white sm:flex-row sm:items-start">
-          <div>
+      {/* Warm Certificate-Style Summary Folio */}
+      <Card variant="default" padding="none" className="overflow-hidden">
+        <div className="flex flex-col justify-between gap-5 border-b border-line bg-[#f7f6f0] px-6 py-6 sm:flex-row sm:items-center">
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-md px-2.5 py-0.5 font-mono text-xs font-semibold ${
-                  session.mode === "verified"
-                    ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-inset ring-emerald-400/30"
-                    : "bg-blue-500/20 text-blue-200 ring-1 ring-inset ring-blue-400/30"
-                }`}
-              >
+              <Badge tone={session.mode === "verified" ? "sky" : "neutral"}>
                 {session.mode === "verified" ? "Verified Viva" : "Mock Viva"}
-              </span>
-              {diag && <Badge tone={diag.tone}>{diag.label}</Badge>}
+              </Badge>
+              {session.lecturer_approved && (
+                <Badge tone="mint">
+                  <Check className="h-3 w-3" aria-hidden="true" />
+                  Đã được Giảng viên / HR duyệt
+                </Badge>
+              )}
             </div>
-            <h1 className="mt-3 font-display text-2xl font-semibold leading-snug text-white sm:text-3xl">
+            <h1 className="mt-3 text-2xl font-bold leading-snug tracking-[-0.045em] text-ink sm:text-3xl">
               {session.assignment_title}
             </h1>
-            <p className="mt-1.5 text-xs text-slate-300">
+            <p className="mt-1.5 text-xs text-ink-muted">
               Hoàn tất: {formatDateVi(session.completed_at)} · Mã Chứng thư:{" "}
-              <span className="font-mono font-semibold text-white">
+              <span className="font-mono font-semibold text-ink">
                 {session.proof_card_code ?? "—"}
               </span>
             </p>
           </div>
-          <div className="shrink-0 text-left sm:text-right">
-            <p className="text-xs text-slate-300">Điểm tổng kết</p>
-            <p className="mt-0.5 font-mono text-4xl font-semibold tabular-nums tracking-tight text-emerald-300">
+
+          <div className="shrink-0 rounded-2xl border border-[#d6dfce] bg-[#eef2e8] px-5 py-4 text-left sm:min-w-[200px]">
+            <p className="text-xs font-medium text-ink-muted">Điểm tổng kết</p>
+            <p className="mt-1 font-mono text-4xl font-semibold tabular-nums tracking-tight text-ink">
               {formatScore(finalScore)}
-              <span className="text-base font-normal text-slate-400"> / 10</span>
+              <span className="text-base font-normal text-ink-muted"> / 10</span>
             </p>
+            {diag && (
+              <div className="mt-2">
+                <Badge tone={diag.tone}>{diag.label}</Badge>
+              </div>
+            )}
           </div>
         </div>
 
-        <div className="divide-y divide-slate-200/80">
-          {(session.summary_text || session.lecturer_comment) && (
-            <div className="space-y-4 px-6 py-5">
-              {session.summary_text && (
-                <p className="max-w-[75ch] text-sm leading-relaxed text-ink-secondary">
-                  {session.summary_text}
+        <div className="grid gap-6 p-6 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-6">
+            <h2 className="text-base font-bold text-ink">Tóm tắt đánh giá</h2>
+            {session.summary_text ? (
+              <p className="text-sm leading-relaxed text-ink-muted">
+                {session.summary_text}
+              </p>
+            ) : (
+              <p className="text-sm text-ink-muted">
+                Phiên vấn đáp đã hoàn thành và ghi nhận đầy đủ các lượt trả lời.
+              </p>
+            )}
+
+            {session.lecturer_comment && (
+              <div className="rounded-2xl border border-line bg-[#f7f6f0] p-4">
+                <p className="text-xs font-bold text-moss">
+                  Nhận xét của Giảng viên / HR
                 </p>
-              )}
-              {session.lecturer_comment && (
-                <Alert tone="success" title="Nhận xét của Giảng viên / HR">
+                <p className="mt-1.5 text-sm leading-relaxed text-ink">
                   {session.lecturer_comment}
-                </Alert>
-              )}
-            </div>
-          )}
+                </p>
+              </div>
+            )}
+          </div>
 
           {session.rubric_scores.length > 0 && (
-            <div className="px-6 py-5">
-              <h2 className="text-sm font-semibold text-ink-primary">
-                Điểm theo tiêu chí Rubric
-              </h2>
-              <div className="mt-4 grid gap-x-8 gap-y-4 sm:grid-cols-2">
+            <div className="lg:col-span-6">
+              <div className="flex items-center justify-between border-b border-line pb-2 text-xs font-semibold text-ink-muted">
+                <span>Điểm theo tiêu chí Rubric</span>
+                <span className="font-mono">/ 10</span>
+              </div>
+              <div className="mt-3 space-y-3.5">
                 {session.rubric_scores.map((r, i) => (
-                  <div
-                    key={`${r.criterion}-${i}`}
-                    className="border-t border-slate-200/80 pt-3"
-                  >
+                  <div key={`${r.criterion}-${i}`}>
                     <div className="flex items-center justify-between gap-2 text-sm">
-                      <span className="font-medium text-ink-primary">{r.criterion}</span>
-                      <span className="font-mono font-semibold tabular-nums text-brand">
-                        {formatScore(r.score)} / 10
+                      <span className="font-semibold text-ink">{r.criterion}</span>
+                      <span className="font-mono font-semibold tabular-nums text-ink">
+                        {formatScore(r.score)}
                       </span>
                     </div>
-                    <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-subtle">
+                    <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[#e9e6dc]">
                       <div
-                        className="h-full rounded-full bg-brand"
+                        className="h-full rounded-full bg-[#6d8a67]"
                         style={{
                           width: `${Math.min(100, Math.max(0, r.score * 10))}%`,
                         }}
                       />
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-                      {r.evidence}
-                    </p>
+                    {r.evidence && (
+                      <p className="mt-1 text-xs leading-relaxed text-ink-muted">
+                        {r.evidence}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
@@ -159,40 +187,42 @@ export function SessionResult({ session, onBack }: SessionResultProps) {
         </div>
       </Card>
 
-      {/* Hairline-Divided Socratic Transcript (Zero nested boxes) */}
-      <Card padding="none" className="overflow-hidden">
-        <div className="flex items-center justify-between gap-3 border-b border-slate-200/90 bg-canvas/70 px-6 py-4">
-          <h2 className="text-base font-bold tracking-tight text-ink-primary">
+      {/* Hairline-Divided Socratic Transcript */}
+      <Card variant="default" padding="none" className="overflow-hidden">
+        <div className="border-b border-line bg-[#f7f6f0] px-6 py-4">
+          <h2 className="text-base font-bold text-ink">
             Chi tiết {session.turns.length} lượt hỏi – đáp Socratic
           </h2>
         </div>
 
-        <ol className="divide-y divide-slate-200/80">
+        <ol className="divide-y divide-line">
           {session.turns.map((t) => (
             <li key={t.id} className="space-y-3 px-6 py-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-xs font-semibold text-brand">
-                  Câu {t.turn_index} · Trang {t.citation_page}
+                <span className="font-mono text-xs font-semibold text-moss">
+                  Câu {t.turn_index} · [Trang {t.citation_page}]
                 </span>
-                <span className="font-mono text-xs font-semibold tabular-nums text-ink-primary">
+                <Badge tone="mint">
                   Điểm lượt: {formatScore(t.turn_score)} / 10
-                </span>
+                </Badge>
               </div>
 
-              <p className="font-display text-base font-medium leading-relaxed text-ink-primary sm:text-lg">
+              <p className="text-base font-semibold leading-relaxed text-ink">
                 {t.question_text}
               </p>
 
-              <div className="rounded-lg bg-canvas px-4 py-3 text-sm text-ink-primary">
-                <span className="block text-xs font-medium text-ink-muted">
+              <div className="rounded-2xl bg-[#f7f6f0] px-4 py-3 text-sm text-ink">
+                <span className="block text-xs font-semibold text-ink-muted">
                   Câu trả lời của bạn
                 </span>
-                <p className="mt-1 leading-relaxed">{t.student_answer || "—"}</p>
+                <p className="mt-1 leading-relaxed">
+                  {t.student_answer || "—"}
+                </p>
               </div>
 
               {t.ai_feedback && (
-                <p className="text-xs leading-relaxed text-ink-secondary">
-                  <strong className="font-semibold text-ink-primary">Đánh giá:</strong>{" "}
+                <p className="text-xs leading-relaxed text-ink-muted">
+                  <strong className="font-semibold text-ink">Đánh giá:</strong>{" "}
                   {t.ai_feedback}
                 </p>
               )}
@@ -205,7 +235,7 @@ export function SessionResult({ session, onBack }: SessionResultProps) {
           ))}
         </ol>
 
-        <div className="flex justify-end border-t border-slate-200/80 bg-canvas/50 px-6 py-4">
+        <div className="flex justify-end border-t border-line bg-[#f7f6f0] px-6 py-4">
           <Button variant="primary" onClick={onBack}>
             <RotateCcw className="h-4 w-4" aria-hidden="true" />
             Bắt đầu phiên vấn đáp khác

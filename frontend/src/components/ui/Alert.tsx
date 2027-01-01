@@ -1,23 +1,27 @@
 import * as React from "react";
-import { AlertCircle, CheckCircle2, Info, AlertTriangle } from "lucide-react";
+import { AlertCircle, AlertTriangle, CheckCircle2, Info } from "lucide-react";
+import { cn } from "@/lib/cn";
 
 type AlertTone = "info" | "success" | "warning" | "error";
 
-const styles: Record<AlertTone, { wrap: string; Icon: React.ComponentType<{ className?: string }> }> = {
+const styles: Record<
+  AlertTone,
+  { wrap: string; Icon: React.ComponentType<{ className?: string }> }
+> = {
   info: {
-    wrap: "border-blue-200 bg-blue-50 text-blue-900",
+    wrap: "border-[#cddcdd] bg-skywash text-skywash-ink",
     Icon: Info,
   },
   success: {
-    wrap: "border-emerald-200 bg-emerald-50 text-emerald-900",
+    wrap: "border-[#c7d6bf] bg-mint text-mint-ink",
     Icon: CheckCircle2,
   },
   warning: {
-    wrap: "border-amber-200 bg-amber-50 text-amber-900",
+    wrap: "border-[#ebd2b7] bg-apricot text-apricot-ink",
     Icon: AlertTriangle,
   },
   error: {
-    wrap: "border-rose-200 bg-rose-50 text-rose-900",
+    wrap: "border-[#e9c8c5] bg-rosewash text-rosewash-ink",
     Icon: AlertCircle,
   },
 };
@@ -35,13 +39,17 @@ export function Alert({
   title,
   children,
   action,
-  className = "",
+  className,
 }: AlertProps) {
   const { wrap, Icon } = styles[tone];
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${wrap} ${className}`}
+      className={cn(
+        "flex items-start gap-3 rounded-2xl border px-4 py-3 text-sm",
+        wrap,
+        className
+      )}
     >
       <Icon className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
       <div className="min-w-0 flex-1">

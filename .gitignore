@@ -25,3 +25,7 @@ npm-debug.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Local raw UI reference exports (keep locally, do not bloat repo)
+docs/ui-references/figma-make/
+ảnh từ figma make/

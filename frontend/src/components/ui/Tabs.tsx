@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "@/lib/cn";
 
 export interface TabOption<T extends string> {
   id: T;
@@ -19,12 +20,12 @@ export function Tabs<T extends string>({
   options,
   value,
   onChange,
-  className = "",
+  className,
 }: TabsProps<T>) {
   return (
     <div
       role="tablist"
-      className={`flex flex-wrap gap-1 border-b border-slate-200 ${className}`}
+      className={cn("flex flex-wrap gap-1.5", className)}
     >
       {options.map((opt) => {
         const active = opt.id === value;
@@ -35,20 +36,22 @@ export function Tabs<T extends string>({
             type="button"
             aria-selected={active}
             onClick={() => onChange(opt.id)}
-            className={`inline-flex min-h-[44px] items-center gap-2 border-b-2 px-4 py-2 text-sm font-medium transition-colors cursor-pointer ${
+            className={cn(
+              "inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors cursor-pointer",
               active
-                ? "border-brand text-brand"
-                : "border-transparent text-ink-secondary hover:border-slate-300 hover:text-ink-primary"
-            }`}
+                ? "bg-ink text-white"
+                : "border border-line bg-paper text-ink-muted hover:bg-[#f0eee5] hover:text-ink"
+            )}
           >
             <span>{opt.label}</span>
             {opt.badge !== undefined && (
               <span
-                className={`rounded-full px-2 py-0.5 text-xs tabular-nums ${
+                className={cn(
+                  "rounded-full px-2 py-0.5 font-mono text-xs tabular-nums",
                   active
-                    ? "bg-blue-50 text-brand"
-                    : "bg-slate-100 text-ink-secondary"
-                }`}
+                    ? "bg-white/15 text-white"
+                    : "bg-canvas text-ink-muted"
+                )}
               >
                 {opt.badge}
               </span>

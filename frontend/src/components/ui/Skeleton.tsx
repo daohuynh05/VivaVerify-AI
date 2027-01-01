@@ -1,10 +1,11 @@
 import * as React from "react";
+import { cn } from "@/lib/cn";
 
-export function Skeleton({ className = "h-4 w-full" }: { className?: string }) {
+export function Skeleton({ className }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
-      className={`animate-pulse rounded-md bg-slate-200/80 ${className}`}
+      className={cn("animate-pulse rounded-2xl bg-[#e5e2d7]", className)}
     />
   );
 }

@@ -2,24 +2,31 @@
 
 import * as React from "react";
 import {
-  ArrowLeft,
+  ArrowRight,
+  AudioLines,
   BookOpen,
-  Camera,
-  CheckCircle2,
-  Clock,
+  Check,
+  Clock3,
+  CornerDownRight,
+  FileText,
+  ListChecks,
+  LogOut,
   Mic,
-  MicOff,
+  Pause,
+  Play,
   RefreshCw,
-  Send,
-  ShieldAlert,
+  ShieldCheck,
+  Square,
+  Video,
+  VideoOff,
   Volume2,
-  VolumeX,
 } from "lucide-react";
-import { Alert, Badge, Button, Card } from "@/components/ui";
+import { Alert, Badge, BrandMark, Button, Card, Modal } from "@/components/ui";
 import { useAntiCheat } from "@/hooks/useAntiCheat";
 import { useVoiceViva } from "@/hooks/useVoiceViva";
 import { useWebcam } from "@/hooks/useWebcam";
 import { apiFetch, ApiError, formatScore } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import type { VivaSessionDetail } from "@/types";
 
 export interface VivaRoomProps {
@@ -28,11 +35,17 @@ export interface VivaRoomProps {
   onExit: () => void;
 }
 
-const QUESTION_TYPE_LABELS: Record<string, string> = {
-  foundation: "Câu hỏi nền tảng",
-  counterfactual_mutation: "Bẻ lái giả định",
-  cross_viva_probe: "Hỏi chéo nhóm",
-  deep_reasoning: "Phản biện chuyên sâu",
+const WAVEFORM_BARS = [
+  6, 10, 18, 12, 24, 15, 29, 18, 10, 23, 30, 18, 12, 20, 28, 14, 22, 32, 24,
+  13, 19, 30, 19, 13, 9, 20, 27, 14, 21, 15, 9, 16, 27, 18, 11, 24, 30, 17, 12,
+  22, 27, 18, 10, 17, 12, 6,
+];
+
+const QUESTION_TYPE_LABELS: Record<string, { label: string; tone: "peach" | "mint" | "sky" }> = {
+  foundation: { label: "Bảo vệ lựa chọn", tone: "mint" },
+  counterfactual_mutation: { label: "Bẻ lái giả định", tone: "peach" },
+  cross_viva_probe: { label: "Hỏi chéo nhóm", tone: "sky" },
+  deep_reasoning: { label: "Đối chiếu minh chứng", tone: "mint" },
 };
 
 export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
@@ -40,16 +53,15 @@ export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
   const answeredTurns = session.turns.filter((t) => Boolean(t.student_answer));
   const lastAnswered =
     answeredTurns.length > 0 ? answeredTurns[answeredTurns.length - 1] : null;
-  const progressPct = Math.min(
-    100,
-    Math.round((answeredTurns.length / Math.max(1, session.max_questions)) * 100)
-  );
 
   const [answerText, setAnswerText] = React.useState("");
   const [submitting, setSubmitting] = React.useState(false);
   const [rephrasing, setRephrasing] = React.useState(false);
   const [error, setError] = React.useState("");
   const [elapsedSec, setElapsedSec] = React.useState(0);
+  const [exitOpen, setExitOpen] = React.useState(false);
+  const [speechState, setSpeechState] = React.useState<"ready" | "playing" | "paused">("ready");
+  const [speechProgress, setSpeechProgress] = React.useState(0);
   const questionShownAtRef = React.useRef<number>(Date.now());
 
   const { tabSwitches, consumeFlags } = useAntiCheat(session.status === "in_progress");
@@ -59,16 +71,8 @@ export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
     setAnswerText((prev) => (prev ? `${prev} ${chunk}` : chunk));
   }, []);
 
-  const {
-    ttsEnabled,
-    setTtsEnabled,
-    isListening,
-    voiceNotice,
-    speak,
-    stopSpeaking,
-    toggleListening,
-    stopListening,
-  } = useVoiceViva(handleVoiceAppend);
+  const { isListening, voiceNotice, stopSpeaking, toggleListening, stopListening } =
+    useVoiceViva(handleVoiceAppend);
 
   React.useEffect(() => {
     const id = window.setInterval(() => setElapsedSec((s) => s + 1), 1000);
@@ -78,25 +82,75 @@ export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
   React.useEffect(() => {
     if (!currentTurn) return;
     questionShownAtRef.current = Date.now();
-    speak(currentTurn.question_text);
-  }, [currentTurn, speak]);
+    setSpeechState("ready");
+    setSpeechProgress(0);
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+  }, [currentTurn]);
 
   const formattedTime = `${String(Math.floor(elapsedSec / 60)).padStart(2, "0")}:${String(
     elapsedSec % 60
   ).padStart(2, "0")}`;
+
+  const handleListenQuestion = () => {
+    if (!currentTurn || typeof window === "undefined" || !("speechSynthesis" in window)) {
+      return;
+    }
+    const synth = window.speechSynthesis;
+    if (speechState === "playing") {
+      synth.pause();
+      setSpeechState("paused");
+      return;
+    }
+    if (speechState === "paused") {
+      synth.resume();
+      setSpeechState("playing");
+      return;
+    }
+    synth.cancel();
+    const utter = new SpeechSynthesisUtterance(currentTurn.question_text);
+    const viVoice = synth
+      .getVoices()
+      .find((v) => v.lang.toLowerCase().startsWith("vi"));
+    if (viVoice) utter.voice = viVoice;
+    utter.lang = "vi-VN";
+    utter.rate = 0.94;
+    utter.onboundary = (e) => {
+      if (currentTurn.question_text.length > 0) {
+        setSpeechProgress(Math.min(1, e.charIndex / currentTurn.question_text.length));
+      }
+    };
+    utter.onend = () => {
+      setSpeechState("ready");
+      setSpeechProgress(1);
+    };
+    utter.onerror = () => {
+      setSpeechState("ready");
+    };
+    setSpeechState("playing");
+    setSpeechProgress(0.08);
+    synth.speak(utter);
+  };
 
   const handleRephrase = async () => {
     if (!currentTurn || currentTurn.rephrase_used) return;
     setError("");
     setRephrasing(true);
     try {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+      setSpeechState("ready");
       const updated = await apiFetch<VivaSessionDetail>(
         `/api/viva/sessions/${session.id}/rephrase/${currentTurn.id}`,
         { method: "POST" }
       );
       onSessionUpdated(updated);
     } catch (err) {
-      setError(err instanceof ApiError ? err.detail : "Không thể diễn đạt lại câu hỏi.");
+      setError(
+        err instanceof ApiError ? err.detail : "Không thể diễn đạt lại câu hỏi."
+      );
     } finally {
       setRephrasing(false);
     }
@@ -112,6 +166,7 @@ export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
 
     stopListening();
     stopSpeaking();
+    setSpeechState("ready");
     setError("");
     setSubmitting(true);
 
@@ -147,7 +202,9 @@ export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
         }
       } else {
         setError(
-          err instanceof ApiError ? err.detail : "Gửi câu trả lời thất bại. Vui lòng thử lại."
+          err instanceof ApiError
+            ? err.detail
+            : "Gửi câu trả lời thất bại. Vui lòng thử lại."
         );
       }
     } finally {
@@ -155,346 +212,465 @@ export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
     }
   };
 
-  const handleExit = () => {
+  const confirmExit = () => {
     stopListening();
     stopSpeaking();
     stopCamera();
+    setExitOpen(false);
     onExit();
   };
 
+  const questionMeta = currentTurn
+    ? QUESTION_TYPE_LABELS[currentTurn.question_type] ?? {
+        label: currentTurn.question_type,
+        tone: "peach" as const,
+      }
+    : null;
+
   return (
     <div className="min-h-screen bg-canvas">
-      {/* Committed Deep Navy Focus Exam Header + Continuous Progress Rail */}
-      <header className="sticky top-0 z-30 bg-navy text-white shadow-sm">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+      <div className="mx-auto max-w-[1280px] px-3 py-4 sm:px-5 sm:py-5">
+        {/* Warm Focus Mode Header matching phòng thi vấn đáp.png 1:1 */}
+        <header className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-b border-[#dedbd0] pb-3.5">
           <div className="flex min-w-0 items-center gap-3">
-            <span
-              className={`shrink-0 rounded-md px-2.5 py-1 font-mono text-[11px] font-semibold tracking-wide ${
-                session.mode === "verified"
-                  ? "bg-emerald-500/20 text-emerald-300 ring-1 ring-inset ring-emerald-400/30"
-                  : "bg-blue-500/20 text-blue-200 ring-1 ring-inset ring-blue-400/30"
-              }`}
-            >
-              {session.mode === "verified" ? "VERIFIED" : "MOCK"}
-            </span>
-            <h1 className="truncate text-sm font-semibold text-white sm:text-base">
-              {session.assignment_title}
-            </h1>
+            <BrandMark tone="sage" />
+            <div>
+              <p className="text-sm font-bold tracking-tight text-ink">
+                VivaVerify AI
+              </p>
+              <p className="text-xs text-ink-muted">Chế độ tập trung</p>
+            </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            <span className="rounded-lg border border-white/15 bg-white/10 px-2.5 py-1 font-mono text-xs font-semibold tabular-nums text-white">
-              Câu {currentTurn?.turn_index ?? session.max_questions} / {session.max_questions}
-            </span>
-            <span className="hidden items-center gap-1.5 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 font-mono text-xs tabular-nums text-slate-200 sm:inline-flex">
-              <Clock className="h-3.5 w-3.5 text-slate-300" aria-hidden="true" />
+          <div className="flex shrink-0 flex-nowrap items-center gap-2">
+            <div
+              aria-label={`Thời gian phiên: ${formattedTime}`}
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border border-[#dfdccf] bg-[#f7f5ee] px-3.5 font-mono text-sm font-semibold tabular-nums text-ink"
+            >
+              <Clock3 className="h-4 w-4 shrink-0 text-moss" aria-hidden="true" />
               {formattedTime}
-            </span>
-            <button
-              type="button"
-              onClick={() => {
-                if (ttsEnabled) stopSpeaking();
-                setTtsEnabled((v) => !v);
-              }}
-              aria-label={ttsEnabled ? "Tắt đọc câu hỏi tự động" : "Bật đọc câu hỏi tự động"}
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-white/15 bg-white/5 text-slate-200 transition-colors hover:bg-white/15 hover:text-white cursor-pointer"
+            </div>
+            <Button
+              variant="secondary"
+              disabled={submitting}
+              onClick={() => setExitOpen(true)}
             >
-              {ttsEnabled ? (
-                <Volume2 className="h-4 w-4 text-blue-300" />
-              ) : (
-                <VolumeX className="h-4 w-4 text-slate-400" />
-              )}
-            </button>
-            <button
-              type="button"
-              onClick={handleExit}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 text-xs font-medium text-slate-200 transition-colors hover:bg-white/15 hover:text-white cursor-pointer"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">Thoát</span>
-            </button>
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Thoát
+            </Button>
           </div>
-        </div>
-        {/* Exam Progress Hairline */}
-        <div className="h-1 w-full bg-white/10">
-          <div
-            className="h-full bg-emerald-400 transition-all duration-300 ease-out"
-            style={{ width: `${Math.max(8, progressPct)}%` }}
-          />
-        </div>
-      </header>
+        </header>
 
-      {/* Focus Exam 2-Column Layout */}
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        <div className="grid gap-6 lg:grid-cols-12">
-          {/* Left Sticky Column: Archival Citation + Unified Proctoring & Turn Ledger */}
-          <aside className="min-w-0 space-y-4 lg:sticky lg:top-24 lg:col-span-4 lg:self-start">
+        {/* Subheader: Mode Badge + Assignment Title + Turn Counter */}
+        <div className="flex flex-wrap items-end justify-between gap-3 py-5">
+          <div className="min-w-0">
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              <Badge tone={session.mode === "verified" ? "sky" : "neutral"}>
+                <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                {session.mode === "verified" ? "VERIFIED" : "MOCK"}
+              </Badge>
+            </div>
+            <p className="max-w-[920px] break-words text-[clamp(1.1rem,2.2vw,1.5rem)] font-bold leading-snug tracking-[-0.045em] text-ink">
+              {session.assignment_title}
+            </p>
+          </div>
+          <p className="font-mono text-sm font-semibold tabular-nums text-moss">
+            Câu {currentTurn?.turn_index ?? session.max_questions} /{" "}
+            {session.max_questions}
+          </p>
+        </div>
+
+        {/* Main 2-Column Focus Stage */}
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_316px] xl:grid-cols-[minmax(0,1fr)_336px]">
+          {/* Left Primary Stage: Question + Waveform Audio Player + Answer Composer */}
+          <div className="min-w-0 space-y-3">
             {currentTurn && (
-              <Card padding="none" className="overflow-hidden">
-                <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 bg-canvas/70 px-4 py-3">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-primary">
-                    <BookOpen className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-                    Trích dẫn từ bài nộp
-                  </span>
-                  <span className="rounded-md border border-blue-200 bg-blue-50 px-2 py-0.5 font-mono text-xs font-semibold text-brand">
-                    Trang {currentTurn.citation_page}
-                  </span>
-                </div>
-                <div className="p-4">
-                  <blockquote className="rounded-lg border border-blue-200/70 bg-blue-50/35 p-3.5 text-xs leading-relaxed text-ink-secondary">
-                    “{currentTurn.citation_quote || "Đang tham chiếu nội dung bài nộp của bạn."}”
-                  </blockquote>
-                </div>
-              </Card>
-            )}
-
-            {/* Unified Proctoring & Progress Folio (Hairline divided, zero nested boxes) */}
-            <Card padding="none" className="overflow-hidden divide-y divide-slate-200/80">
-              <div className="p-4">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-ink-primary">
-                    Giám sát phiên thi
-                  </span>
-                  <Badge
-                    tone={
-                      tabSwitches > 0 || session.anti_cheat_risk_score >= 40
-                        ? "warning"
-                        : "verified"
-                    }
-                  >
-                    Rủi ro: {Math.round(session.anti_cheat_risk_score)}/100
-                  </Badge>
-                </div>
-
-                <div className="mt-3 flex aspect-video items-center justify-center overflow-hidden rounded-lg border border-slate-800/20 bg-navy">
-                  {camActive ? (
-                    <video
-                      ref={videoRef}
-                      autoPlay
-                      playsInline
-                      muted
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => void startCamera()}
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20 cursor-pointer"
-                    >
-                      <Camera className="h-3.5 w-3.5" aria-hidden="true" />
-                      Bật preview camera
-                    </button>
-                  )}
-                </div>
-
-                <p className="mt-2.5 flex items-center gap-1.5 text-xs text-ink-secondary">
-                  <ShieldAlert
-                    className="h-3.5 w-3.5 shrink-0 text-ink-muted"
+              <Card variant="default" padding="none" className="overflow-hidden">
+                <div className="relative isolate border-b border-line bg-[#f8f7f1] px-5 py-6 sm:px-7 sm:py-7 lg:px-8">
+                  <span
                     aria-hidden="true"
-                  />
-                  Rời tab trong lượt này:{" "}
-                  <strong className="font-mono tabular-nums text-ink-primary">
-                    {tabSwitches}
-                  </strong>
-                </p>
-              </div>
+                    className="pointer-events-none absolute top-4 right-5 -z-10 hidden h-12 w-12 -rotate-12 place-items-center rounded-full border border-dashed border-[#d6dfce] bg-[#edf0e6] lg:grid"
+                  >
+                    <AudioLines
+                      className="h-6 w-6 text-[#9eaf97]"
+                      strokeWidth={1.2}
+                    />
+                  </span>
 
-              <div>
-                <div className="bg-canvas/70 px-4 py-2.5">
-                  <p className="text-xs font-semibold text-ink-primary">
-                    Tiến độ các lượt hỏi
-                  </p>
-                </div>
-                <ul className="divide-y divide-slate-200/70">
-                  {Array.from({ length: session.max_questions }, (_, idx) => {
-                    const turnNum = idx + 1;
-                    const t = session.turns.find((x) => x.turn_index === turnNum);
-                    const done = Boolean(t?.student_answer);
-                    const active = currentTurn?.turn_index === turnNum;
-                    return (
-                      <li
-                        key={turnNum}
-                        className={`flex items-center justify-between px-4 py-2.5 text-xs ${
-                          active
-                            ? "bg-blue-50/70 font-semibold text-brand"
-                            : done
-                            ? "bg-emerald-50/30 text-ink-primary"
-                            : "text-ink-muted"
-                        }`}
+                  {questionMeta && (
+                    <Badge tone={questionMeta.tone}>
+                      <CornerDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      {questionMeta.label}
+                      {currentTurn.rephrase_used ? " · Đã diễn đạt lại" : ""}
+                    </Badge>
+                  )}
+
+                  <h1 className="mt-4 max-w-[820px] break-words text-[clamp(1.3rem,2.4vw,1.95rem)] font-semibold leading-[1.45] tracking-[-0.04em] text-ink">
+                    {currentTurn.question_text}
+                  </h1>
+
+                  {/* Signature Waveform Audio Player + Rephrase Pill */}
+                  <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                    <div className="flex min-h-[52px] min-w-[200px] flex-1 items-center gap-2.5 rounded-full border border-[#e1e1d6] bg-[#eeeee5] py-1 pr-4 pl-1">
+                      <button
+                        type="button"
+                        aria-label={
+                          speechState === "playing"
+                            ? "Tạm dừng đọc câu hỏi"
+                            : "Nghe câu hỏi"
+                        }
+                        onClick={handleListenQuestion}
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink text-white transition-colors hover:bg-[#383d37] cursor-pointer"
                       >
-                        <span className="inline-flex items-center gap-2">
-                          {done ? (
-                            <CheckCircle2
-                              className="h-3.5 w-3.5 text-verified"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <span
-                              className={`h-2 w-2 rounded-full ${
-                                active ? "bg-brand" : "bg-slate-300"
-                              }`}
-                              aria-hidden="true"
-                            />
-                          )}
-                          Câu {turnNum}
-                        </span>
-                        <span className="font-mono tabular-nums">
-                          {done && t?.turn_score !== null && t?.turn_score !== undefined
-                            ? `${formatScore(t.turn_score)}/10`
-                            : active
-                            ? "Đang hỏi"
-                            : "Chờ"}
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            </Card>
-          </aside>
+                        {speechState === "playing" ? (
+                          <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
+                        ) : (
+                          <Play
+                            className="ml-0.5 h-4 w-4 fill-current"
+                            aria-hidden="true"
+                          />
+                        )}
+                      </button>
+                      <span className="text-sm font-semibold whitespace-nowrap text-ink">
+                        {speechState === "playing"
+                          ? "Đang phát"
+                          : speechState === "paused"
+                          ? "Tạm dừng"
+                          : "Nghe câu hỏi"}
+                      </span>
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 184 34"
+                        preserveAspectRatio="xMidYMid meet"
+                        className="h-7 min-w-0 flex-1"
+                      >
+                        {WAVEFORM_BARS.map((height, i) => (
+                          <rect
+                            key={i}
+                            x={i * 4}
+                            y={(34 - height) / 2}
+                            width="2"
+                            height={height}
+                            rx="1"
+                            fill={
+                              i / WAVEFORM_BARS.length < speechProgress
+                                ? "#3b5239"
+                                : "#9aa793"
+                            }
+                          />
+                        ))}
+                      </svg>
+                      <Volume2
+                        aria-hidden="true"
+                        className="hidden h-4 w-4 shrink-0 text-moss sm:block"
+                      />
+                    </div>
 
-          {/* Right Primary Examination Column */}
-          <section className="min-w-0 space-y-5 lg:col-span-8">
-            {currentTurn && (
-              <Card variant="elevated" padding="none" className="overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-canvas/70 px-6 py-3.5">
-                  <Badge tone="brand">
-                    {QUESTION_TYPE_LABELS[currentTurn.question_type] ??
-                      currentTurn.question_type}
-                  </Badge>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => speak(currentTurn.question_text)}
-                    >
-                      <Volume2 className="h-4 w-4" aria-hidden="true" />
-                      Nghe lại
-                    </Button>
                     <Button
                       variant="secondary"
-                      size="sm"
                       loading={rephrasing}
                       disabled={currentTurn.rephrase_used}
                       onClick={() => void handleRephrase()}
+                      className="min-h-[52px]"
                     >
-                      <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
-                      {currentTurn.rephrase_used
-                        ? "Đã dùng quyền hỏi lại"
-                        : "Xin hỏi cách khác (1/1)"}
+                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                      Xin hỏi cách khác ({currentTurn.rephrase_used ? "0/1" : "1/1"})
                     </Button>
                   </div>
                 </div>
 
-                <div className="p-6 sm:p-7">
-                  <h2 className="max-w-[65ch] font-display text-xl font-medium leading-relaxed text-ink-primary sm:text-[23px]">
-                    {currentTurn.question_text}
-                  </h2>
+                {/* Answer Composer */}
+                <form
+                  onSubmit={(e) => void handleSubmitAnswer(e)}
+                  className="px-5 py-5 sm:px-7 sm:py-6 lg:px-8"
+                >
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <label
+                      htmlFor="studentAnswer"
+                      className="flex items-center gap-2 text-base font-bold tracking-tight text-ink"
+                    >
+                      <FileText
+                        className="h-[18px] w-[18px] text-moss"
+                        strokeWidth={1.65}
+                        aria-hidden="true"
+                      />
+                      Lập luận của bạn
+                    </label>
+                    <span className="text-xs text-ink-muted">
+                      Nói hoặc gõ câu trả lời
+                    </span>
+                  </div>
 
-                  {error && (
-                    <Alert tone="error" className="mt-5">
-                      {error}
-                    </Alert>
-                  )}
+                  <textarea
+                    id="studentAnswer"
+                    rows={5}
+                    value={answerText}
+                    onChange={(e) => setAnswerText(e.target.value)}
+                    disabled={submitting}
+                    placeholder="Nêu kết luận của bạn, rồi giải thích bằng lập luận và minh chứng từ bài nộp..."
+                    className="min-h-[132px] w-full resize-y rounded-[15px] border border-[#dbded2] bg-[#fdfcf7] px-4 py-3 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:border-moss focus:outline-none disabled:opacity-60"
+                  />
+
+                  <p className="mt-2 text-xs text-ink-muted">
+                    Nhận dạng giọng nói do trình duyệt xử lý. Chỉ văn bản đã kiểm tra được gửi.
+                  </p>
 
                   {voiceNotice && (
-                    <Alert tone="warning" className="mt-5">
+                    <Alert tone="warning" className="mt-3">
                       {voiceNotice}
                     </Alert>
                   )}
 
-                  <form
-                    onSubmit={(e) => void handleSubmitAnswer(e)}
-                    className="mt-6 space-y-4"
-                  >
-                    <div>
-                      <div className="mb-1.5 flex items-center justify-between text-xs text-ink-muted">
-                        <label htmlFor="studentAnswer" className="font-medium text-ink-secondary">
-                          Câu trả lời lập luận của bạn
-                        </label>
-                        <span className="font-mono tabular-nums">
-                          {answerText.trim().length} ký tự
-                        </span>
-                      </div>
-                      <textarea
-                        id="studentAnswer"
-                        rows={6}
-                        value={answerText}
-                        onChange={(e) => setAnswerText(e.target.value)}
-                        disabled={submitting}
-                        placeholder="Bấm nút Micro để nói tiếng Việt hoặc gõ trực tiếp lập luận nhân quả của bạn tại đây..."
-                        className="w-full rounded-xl border border-slate-300 bg-surface p-4 text-sm leading-relaxed text-ink-primary transition-shadow focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/15 disabled:bg-subtle"
-                      />
-                    </div>
+                  {error && (
+                    <Alert tone="error" className="mt-3">
+                      {error}
+                    </Alert>
+                  )}
 
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <Button
-                        type="button"
-                        variant={isListening ? "danger" : "secondary"}
-                        size="lg"
-                        onClick={toggleListening}
-                      >
-                        {isListening ? (
-                          <>
-                            <span
-                              className="h-2 w-2 rounded-full bg-white animate-pulse"
-                              aria-hidden="true"
-                            />
-                            <MicOff className="h-4 w-4" aria-hidden="true" />
-                            Đang ghi giọng nói — Bấm dừng
-                          </>
-                        ) : (
-                          <>
-                            <Mic className="h-4 w-4" aria-hidden="true" />
-                            Bắt đầu nói (vi-VN)
-                          </>
-                        )}
-                      </Button>
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                    <Button
+                      variant={isListening ? "secondary" : "mint"}
+                      size="lg"
+                      onClick={toggleListening}
+                      className={cn(
+                        isListening &&
+                          "border-[#e6ccbf] bg-apricot text-apricot-ink hover:bg-[#f2dbc3]"
+                      )}
+                    >
+                      {isListening ? (
+                        <>
+                          <Square className="h-4 w-4" aria-hidden="true" />
+                          Dừng nói
+                        </>
+                      ) : (
+                        <>
+                          <Mic className="h-4 w-4" aria-hidden="true" />
+                          Bắt đầu nói (vi-VN)
+                        </>
+                      )}
+                    </Button>
 
-                      <Button
-                        type="submit"
-                        variant="primary"
-                        size="lg"
-                        loading={submitting}
-                        disabled={!answerText.trim() || submitting}
-                      >
-                        <Send className="h-4 w-4" aria-hidden="true" />
-                        {submitting ? "Đang chấm điểm..." : "Gửi câu trả lời"}
-                      </Button>
-                    </div>
-                  </form>
-                </div>
+                    <Button
+                      type="submit"
+                      variant="primary"
+                      size="lg"
+                      loading={submitting}
+                      disabled={!answerText.trim() || submitting}
+                    >
+                      {submitting ? "Đang chấm điểm..." : "Gửi câu trả lời"}
+                      {!submitting && (
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      )}
+                    </Button>
+                  </div>
+                </form>
               </Card>
             )}
 
-            {/* Immediate Socratic Feedback from Previous Turn */}
+            {/* Collapsible Previous Turn Socratic Feedback */}
             {lastAnswered && (
-              <Card padding="none" className="overflow-hidden">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 bg-canvas/70 px-6 py-3">
-                  <h3 className="text-sm font-semibold text-ink-primary">
+              <details
+                open={Boolean(lastAnswered.socratic_counterexample)}
+                className="rounded-2xl border border-line bg-[#f7f5ee] px-5"
+              >
+                <summary className="flex min-h-[48px] cursor-pointer list-none flex-wrap items-center justify-between gap-2 py-2 text-sm font-semibold text-ink [&::-webkit-details-marker]:hidden">
+                  <span className="flex items-center gap-2">
+                    <CornerDownRight
+                      className="h-4 w-4 text-moss"
+                      aria-hidden="true"
+                    />
                     Phản hồi lượt trước (Câu {lastAnswered.turn_index})
-                  </h3>
-                  <span className="font-mono text-sm font-semibold tabular-nums text-brand">
-                    {formatScore(lastAnswered.turn_score)} / 10
                   </span>
-                </div>
-                <div className="space-y-3 p-6">
-                  {lastAnswered.ai_feedback && (
-                    <p className="text-sm leading-relaxed text-ink-secondary">
-                      {lastAnswered.ai_feedback}
-                    </p>
-                  )}
+                  <Badge tone="mint">
+                    {formatScore(lastAnswered.turn_score)} / 10
+                  </Badge>
+                </summary>
+                <div className="space-y-3 border-t border-line py-3.5 text-sm leading-relaxed text-ink-muted">
+                  {lastAnswered.ai_feedback && <p>{lastAnswered.ai_feedback}</p>}
                   {lastAnswered.socratic_counterexample && (
                     <Alert tone="warning" title="Phản ví dụ Socratic gợi mở">
                       {lastAnswered.socratic_counterexample}
                     </Alert>
                   )}
                 </div>
+              </details>
+            )}
+          </div>
+
+          {/* Right Support Stack: Citation + 4-Tile Progress + Camera Integrity */}
+          <aside className="grid min-w-0 gap-3.5 sm:grid-cols-2 lg:grid-cols-1">
+            {currentTurn && (
+              <Card padding="sm" className="min-w-0">
+                <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+                  <BookOpen
+                    className="h-4 w-4 text-moss"
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
+                  Trích dẫn từ bài nộp
+                </h2>
+                <figure className="mt-3 rounded-xl border border-[#d6dfce] bg-[#f0f3eb] px-3.5 py-3">
+                  <figcaption className="mb-1.5 font-mono text-xs font-semibold text-moss">
+                    [Trang {currentTurn.citation_page}]
+                  </figcaption>
+                  <blockquote className="break-words text-sm leading-relaxed text-[#484b40]">
+                    “
+                    {currentTurn.citation_quote ||
+                      "Đang tham chiếu nội dung bài nộp của bạn."}
+                    ”
+                  </blockquote>
+                </figure>
               </Card>
             )}
-          </section>
+
+            <Card padding="sm" className="min-w-0">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+                <ListChecks
+                  className="h-[18px] w-[18px] text-moss"
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
+                Tiến độ vấn đáp
+                <span className="ml-auto font-mono text-xs font-medium tabular-nums text-ink-muted">
+                  {currentTurn?.turn_index ?? session.max_questions}/
+                  {session.max_questions}
+                </span>
+              </h2>
+              <ol
+                className="mt-3 grid grid-cols-2 gap-1.5 sm:grid-cols-4"
+                aria-label="Tiến độ từng câu"
+              >
+                {Array.from({ length: session.max_questions }, (_, idx) => {
+                  const turnNum = idx + 1;
+                  const t = session.turns.find((x) => x.turn_index === turnNum);
+                  const done = Boolean(t?.student_answer);
+                  const active = currentTurn?.turn_index === turnNum;
+                  return (
+                    <li
+                      key={turnNum}
+                      aria-current={active ? "step" : undefined}
+                      className={cn(
+                        "flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl border px-1 text-center",
+                        active
+                          ? "border-[#c7d1bf] bg-[#e8eee2] text-moss"
+                          : done
+                          ? "border-transparent bg-[#f0f3eb] text-moss"
+                          : "border-transparent bg-[#f2f0e9] text-ink-muted"
+                      )}
+                    >
+                      <span className="text-xs font-semibold whitespace-nowrap">
+                        Câu {turnNum}
+                      </span>
+                      {done &&
+                      t?.turn_score !== null &&
+                      t?.turn_score !== undefined ? (
+                        <span className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold tabular-nums">
+                          <Check className="h-3 w-3" aria-hidden="true" />
+                          {formatScore(t.turn_score)}
+                        </span>
+                      ) : (
+                        <span className="text-[11px] whitespace-nowrap">
+                          {active ? "Đang hỏi" : "Chờ"}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ol>
+            </Card>
+
+            <Card padding="sm" className="min-w-0 sm:col-span-2 lg:col-span-1">
+              <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
+                <ShieldCheck
+                  className="h-4 w-4 text-moss"
+                  strokeWidth={1.7}
+                  aria-hidden="true"
+                />
+                Tín hiệu liêm chính
+              </h2>
+
+              <div className="relative mt-3 grid min-h-[112px] place-items-center overflow-hidden rounded-[15px] border border-[#d8dfd1] bg-[#e9eee4]">
+                {camActive ? (
+                  <video
+                    ref={videoRef}
+                    autoPlay
+                    playsInline
+                    muted
+                    className="h-full w-full -scale-x-100 object-cover"
+                  />
+                ) : (
+                  <div className="grid justify-items-center gap-1.5 p-3 text-moss">
+                    <VideoOff className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+                    <span className="text-xs font-medium">Camera chưa bật</span>
+                  </div>
+                )}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-2 rounded-xl border border-[#aebca7]/55"
+                />
+              </div>
+
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                <Badge
+                  tone={
+                    tabSwitches > 0 || session.anti_cheat_risk_score >= 40
+                      ? "peach"
+                      : "mint"
+                  }
+                >
+                  <span
+                    className={cn(
+                      "h-1.5 w-1.5 rounded-full",
+                      tabSwitches > 0 || session.anti_cheat_risk_score >= 40
+                        ? "bg-[#976037]"
+                        : "bg-moss"
+                    )}
+                    aria-hidden="true"
+                  />
+                  {tabSwitches > 0 || session.anti_cheat_risk_score >= 40
+                    ? `Rủi ro: ${Math.round(session.anti_cheat_risk_score)}/100`
+                    : "Rủi ro: Thấp"}
+                </Badge>
+                <span className="text-xs text-ink-muted">
+                  Rời tab:{" "}
+                  <strong className="font-mono tabular-nums text-ink">
+                    {tabSwitches}
+                  </strong>
+                </span>
+              </div>
+
+              <p className="mt-2 text-xs leading-relaxed text-ink-muted">
+                Chỉ phản ánh lượt rời tab. Camera xem tại chỗ, không ghi hình.
+              </p>
+
+              <button
+                type="button"
+                onClick={() => (camActive ? stopCamera() : void startCamera())}
+                className="mt-1 inline-flex min-h-[40px] items-center gap-2 rounded-lg text-xs font-semibold text-moss hover:underline cursor-pointer"
+              >
+                <Video className="h-4 w-4" aria-hidden="true" />
+                {camActive ? "Tắt camera" : "Bật camera"}
+              </button>
+            </Card>
+          </aside>
         </div>
-      </main>
+      </div>
+
+      <Modal
+        open={exitOpen}
+        onClose={() => setExitOpen(false)}
+        title="Thoát phòng thi?"
+        description="Tiến độ các câu đã nộp được giữ nguyên trên hệ thống. Bạn có thể bấm Tiếp tục phiên thi bất cứ lúc nào."
+      >
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="secondary" onClick={() => setExitOpen(false)}>
+            Ở lại phòng thi
+          </Button>
+          <Button variant="primary" onClick={confirmExit}>
+            Thoát phòng thi
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }

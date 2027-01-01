@@ -49,8 +49,17 @@ export function CheckoutQrModal({
     { key: "bank", label: "Ngân hàng", value: invoice.bank_id },
     { key: "acc", label: "Số tài khoản", value: invoice.account_no },
     { key: "name", label: "Chủ tài khoản", value: invoice.account_name },
-    { key: "amt", label: "Số tiền", value: formatVnd(invoice.amount_vnd), copyVal: String(invoice.amount_vnd) },
-    { key: "code", label: "Nội dung chuyển khoản (Bắt buộc)", value: invoice.transfer_code },
+    {
+      key: "amt",
+      label: "Số tiền",
+      value: formatVnd(invoice.amount_vnd),
+      copyVal: String(invoice.amount_vnd),
+    },
+    {
+      key: "code",
+      label: "Nội dung chuyển khoản (Bắt buộc)",
+      value: invoice.transfer_code,
+    },
   ];
 
   return (
@@ -60,14 +69,14 @@ export function CheckoutQrModal({
       title={`Thanh toán VietQR · ${invoice.plan_name}`}
       description="Quét mã QR bằng ứng dụng ngân hàng hoặc sao chép đúng nội dung chuyển khoản để tự động kích hoạt."
     >
-      <div className="space-y-5">
+      <div className="space-y-4">
         {!imgError ? (
-          <div className="flex justify-center rounded-xl border border-slate-200 bg-canvas p-3">
+          <div className="flex justify-center rounded-2xl border border-line bg-[#f7f6f0] p-3">
             <img
               src={invoice.vietqr_url}
               alt={`Mã VietQR cho ${invoice.transfer_code}`}
               onError={() => setImgError(true)}
-              className="h-48 w-auto rounded-lg object-contain"
+              className="h-44 w-auto rounded-xl object-contain"
             />
           </div>
         ) : (
@@ -76,21 +85,26 @@ export function CheckoutQrModal({
           </Alert>
         )}
 
-        <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-canvas">
+        <div className="divide-y divide-line rounded-2xl border border-line bg-[#f7f6f0]">
           {fields.map((f) => (
-            <div key={f.key} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+            <div
+              key={f.key}
+              className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
+            >
               <div className="min-w-0">
                 <p className="text-xs text-ink-muted">{f.label}</p>
-                <p className="truncate font-mono font-semibold text-ink-primary">{f.value}</p>
+                <p className="truncate font-mono font-semibold text-ink">
+                  {f.value}
+                </p>
               </div>
               <button
                 type="button"
                 onClick={() => void copyField(f.key, f.copyVal ?? f.value)}
                 aria-label={`Sao chép ${f.label}`}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-surface text-ink-secondary hover:border-brand cursor-pointer"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-line bg-paper text-ink-muted transition-colors hover:border-moss hover:text-moss cursor-pointer"
               >
                 {copiedKey === f.key ? (
-                  <Check className="h-4 w-4 text-verified" />
+                  <Check className="h-4 w-4 text-moss" />
                 ) : (
                   <Copy className="h-4 w-4" />
                 )}
@@ -111,7 +125,7 @@ export function CheckoutQrModal({
             }}
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
-            Tôi đã chuyển khoản — Kiểm tra trạng thái
+            Tôi đã chuyển khoản — Kiểm tra
           </Button>
         </div>
       </div>
