@@ -10,7 +10,6 @@
 > **Trải nghiệm trực tiếp (Live Production):**
 > - **Ứng dụng Web:** https://vivaverify-ai.liptwo0.workers.dev/
 > - **Chứng thư công khai mẫu:** https://vivaverify-ai.liptwo0.workers.dev/proof/VV-2026-PTIT-8841
-> - **API Docs (Azure Container Apps):** https://vivaverify-api.salmonhill-d441fe0e.eastasia.azurecontainerapps.io/docs
 > *(Lưu ý: Backend chạy chế độ scale-to-zero trên Azure Container Apps nên request đầu tiên sau thời gian nghỉ có thể mất ~5–10 giây để khởi động.)*
 
 **VivaVerify AI** là nền tảng SaaS vấn đáp Socratic tiếng Việt dành cho **Đại học (Giảng viên & Sinh viên)** và **Tuyển dụng kỹ thuật (HR Tech)**. Thay vì dự đoán xác suất câu chữ bằng máy dò AI dễ báo nhầm, hệ thống đọc trực tiếp báo cáo PDF hoặc mã nguồn bài nộp, đặt câu hỏi bẻ lái giả định bám sát từng số trang và phân tách rạch ròi 3 trạng thái:
