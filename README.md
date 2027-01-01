@@ -7,9 +7,7 @@
 ![ND13 Compliant](https://img.shields.io/badge/N%C4%90_13%2F2023%2FN%C4%90--CP-Privacy_Ready-1E2329?style=flat-square)
 [![Live Demo](https://img.shields.io/badge/Live_Demo-Cloudflare_Workers-3B5239?style=flat-square&logo=cloudflare)](https://vivaverify-ai.liptwo0.workers.dev/)
 
-> **Trải nghiệm trực tiếp (Live Production):**
-> - **Ứng dụng Web:** https://vivaverify-ai.liptwo0.workers.dev/
-> - **Chứng thư công khai mẫu:** https://vivaverify-ai.liptwo0.workers.dev/proof/VV-2026-PTIT-8841
+> **Trải nghiệm trực tiếp (Live Production):** https://vivaverify-ai.liptwo0.workers.dev/  
 > *(Lưu ý: Backend chạy chế độ scale-to-zero trên Azure Container Apps nên request đầu tiên sau thời gian nghỉ có thể mất ~5–10 giây để khởi động.)*
 
 **VivaVerify AI** là nền tảng SaaS vấn đáp Socratic tiếng Việt dành cho **Đại học (Giảng viên & Sinh viên)** và **Tuyển dụng kỹ thuật (HR Tech)**. Thay vì dự đoán xác suất câu chữ bằng máy dò AI dễ báo nhầm, hệ thống đọc trực tiếp báo cáo PDF hoặc mã nguồn bài nộp, đặt câu hỏi bẻ lái giả định bám sát từng số trang và phân tách rạch ròi 3 trạng thái:
