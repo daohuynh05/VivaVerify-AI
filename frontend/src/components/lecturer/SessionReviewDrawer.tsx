@@ -3,6 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
+import { WARM_EASE, WARM_SPRING } from "@/components/motion";
 import {
   ArrowUpRight,
   BadgeCheck,
@@ -93,16 +96,34 @@ export function SessionReviewDrawer({
     }
   };
 
+  const isOpen = Boolean(sessionId);
+
   return (
     <DialogPrimitive.Root
-      open={Boolean(sessionId)}
+      open={isOpen}
       onOpenChange={(open) => {
         if (!open && !saving) onClose();
       }}
     >
-      <DialogPrimitive.Portal>
-        <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-[#2c2a22]/30 backdrop-blur-[1px]" />
-        <DialogPrimitive.Content className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[580px] flex-col border-l border-line bg-paper shadow-modal focus:outline-none">
+      <AnimatePresence>
+        {isOpen && (
+          <DialogPrimitive.Portal forceMount>
+            <DialogPrimitive.Overlay asChild forceMount>
+              <m.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2, ease: WARM_EASE }}
+                className="fixed inset-0 z-40 bg-[#2c2a22]/30 backdrop-blur-[1px]"
+              />
+            </DialogPrimitive.Overlay>
+            <DialogPrimitive.Content asChild forceMount>
+              <m.div
+                initial={{ x: "100%" }}
+                animate={{ x: 0, transition: WARM_SPRING }}
+                exit={{ x: "100%", transition: { duration: 0.2, ease: WARM_EASE } }}
+                className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[580px] flex-col border-l border-line bg-paper shadow-modal focus:outline-none"
+              >
           <div className="relative shrink-0 border-b border-line px-5 py-5 sm:px-7">
             <span className="mb-1.5 inline-flex items-center gap-1.5 text-sm font-semibold text-moss">
               <BadgeCheck className="h-4 w-4" aria-hidden="true" />
@@ -305,8 +326,11 @@ export function SessionReviewDrawer({
               )}
             </footer>
           )}
-        </DialogPrimitive.Content>
-      </DialogPrimitive.Portal>
+              </m.div>
+            </DialogPrimitive.Content>
+          </DialogPrimitive.Portal>
+        )}
+      </AnimatePresence>
     </DialogPrimitive.Root>
   );
 }

@@ -1,4 +1,5 @@
 import * as React from "react";
+import { AnimatedNumber } from "@/components/motion";
 import { cn } from "@/lib/cn";
 
 export interface StatCardProps {
@@ -23,7 +24,7 @@ export function StatCard({
   return (
     <article
       className={cn(
-        "min-w-0 rounded-[17px] border border-line bg-paper px-4 py-3.5 sm:px-5 sm:py-4",
+        "min-w-0 rounded-[17px] border border-line bg-paper px-4 py-3.5 transition-colors duration-200 hover:border-[#cfd5c6] sm:px-5 sm:py-4",
         className
       )}
     >
@@ -41,7 +42,7 @@ export function StatCard({
         </h2>
       </div>
       <p className="mt-2 font-mono text-[27px] font-medium leading-tight tracking-[-0.06em] tabular-nums text-ink sm:text-[31px]">
-        {value}
+        <AnimatedNumber value={value} />
         {unit && (
           <span className="ml-1.5 font-sans text-sm font-medium tracking-normal text-ink-muted">
             {unit}

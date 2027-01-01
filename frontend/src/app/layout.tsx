@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, JetBrains_Mono } from "next/font/google";
+import { MotionProvider } from "@/components/motion";
 import "./globals.css";
 
 const beVietnamPro = Be_Vietnam_Pro({
@@ -33,7 +34,7 @@ export default function RootLayout({
       className={`${beVietnamPro.variable} ${jetbrainsMono.variable}`}
     >
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
-        {children}
+        <MotionProvider>{children}</MotionProvider>
       </body>
     </html>
   );

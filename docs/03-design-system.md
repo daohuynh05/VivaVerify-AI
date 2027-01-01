@@ -67,3 +67,24 @@
 - Không giữ lại màu xanh dương/slate lạnh cũ, không dùng gradient tím/neon, không dùng emoji thay icon, không hiển thị raw `snake_case` enum cho người dùng.
 - Mọi CSS Grid item chứa select/table/chữ dài phải có `min-w-0` để đảm bảo **0 tràn ngang** ở `375px` và `1440px`.
 - Dùng tiếng Việt tự nhiên, nhãn nút 2–4 từ (`Tạo phiên & Sinh câu hỏi`, `Duyệt Proof Card`, `Sao chép liên kết`), thông báo lỗi rõ nguyên nhân và hành động tiếp theo.
+
+---
+
+## 5. Motion System & Micro-interactions (Performance-First)
+
+- **Thư viện lõi duy nhất:** `motion` (`motion/react` + `motion/react-m`), bọc toàn app bằng `<MotionProvider>` sử dụng `LazyMotion` (nạp bất đồng bộ `domMax` sau hydration để giữ initial bundle ~`5 KB` gzip) + `MotionConfig reducedMotion="user"`.
+- **Bộ primitive tự sở hữu (`frontend/src/components/motion/`):** Lấy cảm hứng từ **Motion-Primitives** và **prompt-kit**, tinh chỉnh đúng token Warm Organic (`#EDEBE4`, `#FBFBF9`, `#3B5239`, `#1E2329`):
+  - `MotionProvider` — `LazyMotion` async `domMax` + `MotionConfig reducedMotion="user"`.
+  - `RevealInView` — Xuất hiện mượt dưới fold (`viewport={{ once: true, amount: 0.15 }}`), chỉ dùng `opacity` + `translateY(12px)`.
+  - `TextShimmer` — Hiệu ứng ánh sáng lướt 100% CSS cho trạng thái AI đang phân tích/chấm điểm (`0 KB` JS, GPU-only).
+  - `AnimatedNumber` — Chạy số mượt 1 lần cho `StatCard` (khóa `tabular-nums`, tắt khi `prefers-reduced-motion`).
+  - `PromptComposer` — Khung nhập lập luận tự giãn chiều cao gọn trong `VivaRoom` (tích hợp thanh action giọng nói + gửi bài).
+- **Nhịp & Easing chuẩn (Warm Organic — êm, không nảy gắt):**
+  - Easing tiêu chuẩn: `cubic-bezier(0.22, 1, 0.36, 1)`.
+  - Thời lượng: Micro-interaction `160–220ms`, Chuyển câu/Drawer/Modal `220–280ms`, Reveal khi cuộn `320–420ms`.
+  - Spring mượt cho Drawer / Tab Pill / Rail Active: `{ type: "spring", stiffness: 380, damping: 34, mass: 0.9 }`.
+- **Luật bảo vệ Core Web Vitals (Cấm tuyệt đối):**
+  1. **Bảo vệ LCP & SSR:** Giữ Landing Page (`/`) là **Server Component**; không ẩn `<h1>` Hero bằng `opacity: 0` chờ JS mới hiện.
+  2. **Chỉ animate GPU-composited (`transform`, `opacity`):** Cấm animate `filter: blur()`, `width`, `height`, `top`, `left` gây repaint/layout thrashing.
+  3. **Cấm vòng lặp GPU vô hạn khi đứng yên:** Không gắn `BorderBeam`/glow chạy 24/7 hay `Lenis` smooth-scroll chiếm main-thread trên Dashboard/Phòng thi.
+  4. **Tôn trọng `prefers-reduced-motion`:** Mọi chuyển động dịch chuyển/layout tự tắt khi người dùng bật chế độ giảm chuyển động trên OS.

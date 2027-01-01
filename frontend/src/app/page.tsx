@@ -17,7 +17,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { PublicHeader } from "@/components/layout/PublicHeader";
+import { InteractiveProductPreview } from "@/components/landing/InteractiveProductPreview";
 import { ProofLookupBar } from "@/components/landing/ProofLookupBar";
+import { RevealInView } from "@/components/motion";
 import { Badge, BrandMark, Button } from "@/components/ui";
 
 const STEPS = [
@@ -102,104 +104,6 @@ const COMPARISONS = [
   ],
 ];
 
-function ProductPreview() {
-  return (
-    <figure
-      aria-label="Bản xem trước phòng thi và chứng thư mẫu"
-      className="relative isolate min-w-0 overflow-hidden rounded-[30px] border border-[#d6ddce] bg-[#e5eadf] px-4 pt-4 pb-6 sm:px-6 sm:pt-5 lg:px-7"
-    >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 560 420"
-        preserveAspectRatio="xMidYMid slice"
-        className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
-      >
-        <defs>
-          <pattern
-            id="preview-dots"
-            width="15"
-            height="15"
-            patternUnits="userSpaceOnUse"
-          >
-            <circle cx="1.5" cy="1.5" r="1" fill="#a4b198" fillOpacity=".48" />
-          </pattern>
-        </defs>
-        <path fill="url(#preview-dots)" d="M0 0h560v420H0z" />
-        <g fill="none" stroke="#a1b096" strokeOpacity=".65">
-          <ellipse
-            cx="484"
-            cy="338"
-            rx="124"
-            ry="95"
-            transform="rotate(-30 484 338)"
-          />
-          <ellipse
-            cx="484"
-            cy="338"
-            rx="151"
-            ry="116"
-            transform="rotate(-30 484 338)"
-          />
-          <ellipse
-            cx="484"
-            cy="338"
-            rx="178"
-            ry="137"
-            transform="rotate(-30 484 338)"
-          />
-        </g>
-      </svg>
-
-      <figcaption className="mb-3 flex items-center justify-between gap-2 text-sm font-semibold text-moss">
-        <span className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-[#607a58]" />
-          Xem trước sản phẩm
-        </span>
-        <span className="font-mono text-xs">01 — 02</span>
-      </figcaption>
-
-      <div className="relative rounded-[24px] border border-line bg-paper shadow-[0_12px_24px_-18px_rgba(83,99,76,0.4)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
-          <span className="flex items-center gap-2 text-sm font-bold text-ink">
-            <AudioLines className="h-4 w-4 text-moss" aria-hidden="true" />
-            Phòng vấn đáp Socratic
-          </span>
-          <Badge tone="neutral">Câu 02 / 04</Badge>
-        </div>
-        <div className="p-4 sm:p-5">
-          <Badge tone="peach">Bẻ lái giả định</Badge>
-          <p className="mt-2.5 text-lg font-bold leading-snug tracking-tight text-ink sm:text-[21px]">
-            Nếu tỷ lệ khách hàng rời bỏ giảm xuống 1%, bạn còn chọn XGBoost kết hợp SMOTE không?
-          </p>
-          <blockquote className="mt-3 rounded-xl border border-line bg-[#f2f0e8] px-3.5 py-2.5 text-sm leading-relaxed text-ink-muted">
-            <strong className="mr-1.5 font-mono text-xs text-moss">[Trang 4]</strong>
-            “Nhóm sử dụng SMOTE để cân bằng dữ liệu huấn luyện trước khi chạy XGBoost.”
-          </blockquote>
-        </div>
-      </div>
-
-      <Link
-        href="/proof/VV-2026-PTIT-8841"
-        className="relative mt-3 ml-auto flex min-h-[44px] max-w-[350px] items-center gap-3 rounded-2xl border border-[#d1dbca] bg-paper p-3 shadow-[0_10px_26px_-18px_rgba(83,99,76,0.5)] transition-colors hover:border-moss"
-      >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-mint text-moss">
-          <BadgeCheck className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold text-ink">Chứng thư mẫu</span>
-          <span className="block break-words font-mono text-xs text-ink-muted">
-            VV-2026-PTIT-8841
-          </span>
-        </span>
-        <span className="hidden sm:inline-flex">
-          <Badge tone="mint">Đã duyệt</Badge>
-        </span>
-        <ArrowUpRight className="h-4 w-4 shrink-0 text-moss" aria-hidden="true" />
-      </Link>
-    </figure>
-  );
-}
-
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-canvas text-ink">
@@ -243,7 +147,7 @@ export default function LandingPage() {
             </div>
 
             <div className="row-start-3 min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-              <ProductPreview />
+              <InteractiveProductPreview />
             </div>
 
             <div className="row-start-2 mt-1 min-w-0">
@@ -252,10 +156,11 @@ export default function LandingPage() {
           </section>
 
           {/* Section 2: Comparison Table */}
-          <section
-            aria-labelledby="comparison-title"
-            className="mt-8 overflow-hidden rounded-[24px] border border-line bg-paper sm:mt-11"
-          >
+          <RevealInView>
+            <section
+              aria-labelledby="comparison-title"
+              className="mt-8 overflow-hidden rounded-[24px] border border-line bg-paper sm:mt-11"
+            >
             <div className="px-4 pt-5 pb-4 sm:px-7 sm:pt-7">
               <p className="text-xs font-bold tracking-[0.08em] text-moss uppercase">
                 Điểm khác biệt
@@ -312,39 +217,43 @@ export default function LandingPage() {
                 </tbody>
               </table>
             </div>
-          </section>
+            </section>
+          </RevealInView>
 
           {/* Section 3: 4-Step Pipeline */}
           <section id="cach-hoat-dong" className="mt-12 scroll-mt-6 sm:mt-16">
-            <p className="text-xs font-bold tracking-[0.08em] text-moss uppercase">
-              Cách hoạt động
-            </p>
-            <h2 className="mt-1.5 text-[clamp(1.6rem,3vw,2.45rem)] font-bold leading-tight tracking-[-0.05em] text-ink">
-              Từ bài nộp đến chứng thư qua 4 bước
-            </h2>
+            <RevealInView>
+              <p className="text-xs font-bold tracking-[0.08em] text-moss uppercase">
+                Cách hoạt động
+              </p>
+              <h2 className="mt-1.5 text-[clamp(1.6rem,3vw,2.45rem)] font-bold leading-tight tracking-[-0.05em] text-ink">
+                Từ bài nộp đến chứng thư qua 4 bước
+              </h2>
+            </RevealInView>
 
             <ol className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {STEPS.map(({ icon: Icon, tint, title, description }, index) => (
-                <li
-                  key={title}
-                  className="rounded-[24px] border border-line bg-paper p-5"
-                >
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <span
-                      className={`grid h-10 w-10 place-items-center rounded-xl ${tint}`}
-                    >
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
-                    <span className="font-mono text-sm text-ink-muted">
-                      0{index + 1}
-                    </span>
-                  </div>
-                  <h3 className="text-base font-bold tracking-tight text-ink">
-                    {title}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
-                    {description}
-                  </p>
+                <li key={title} className="min-w-0">
+                  <RevealInView delay={index * 0.055} className="h-full">
+                    <div className="h-full rounded-[24px] border border-line bg-paper p-5 transition-transform duration-200 hover:-translate-y-0.5 hover:border-[#cfd5c6]">
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <span
+                          className={`grid h-10 w-10 place-items-center rounded-xl ${tint}`}
+                        >
+                          <Icon className="h-5 w-5" aria-hidden="true" />
+                        </span>
+                        <span className="font-mono text-sm text-ink-muted">
+                          0{index + 1}
+                        </span>
+                      </div>
+                      <h3 className="text-base font-bold tracking-tight text-ink">
+                        {title}
+                      </h3>
+                      <p className="mt-1.5 text-sm leading-relaxed text-ink-muted">
+                        {description}
+                      </p>
+                    </div>
+                  </RevealInView>
                 </li>
               ))}
             </ol>
@@ -352,51 +261,53 @@ export default function LandingPage() {
 
           {/* Section 4: Three Diagnostic Outcomes */}
           <section className="mt-12 sm:mt-16" aria-labelledby="diagnosis">
-            <p className="text-xs font-bold tracking-[0.08em] text-moss uppercase">
-              Đọc kết quả
-            </p>
-            <h2
-              id="diagnosis"
-              className="mt-1.5 text-[clamp(1.6rem,3vw,2.45rem)] font-bold leading-tight tracking-[-0.05em] text-ink"
-            >
-              Ba nhãn chẩn đoán, ba cách phản hồi
-            </h2>
+            <RevealInView>
+              <p className="text-xs font-bold tracking-[0.08em] text-moss uppercase">
+                Đọc kết quả
+              </p>
+              <h2
+                id="diagnosis"
+                className="mt-1.5 text-[clamp(1.6rem,3vw,2.45rem)] font-bold leading-tight tracking-[-0.05em] text-ink"
+              >
+                Ba nhãn chẩn đoán, ba cách phản hồi
+              </h2>
+            </RevealInView>
 
             <div className="mt-5 grid gap-3 md:grid-cols-3">
               {DIAGNOSES.map(
-                ({ icon: Icon, tone, tint, label, description, example }) => (
-                  <article
-                    key={label}
-                    className="flex flex-col justify-between rounded-[24px] border border-line bg-paper p-5"
-                  >
-                    <div>
-                      <h3>
-                        <Badge tone={tone}>
-                          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                          {label}
-                        </Badge>
-                      </h3>
-                      <p className="mt-3 text-sm leading-relaxed text-ink-muted">
-                        {description}
+                ({ icon: Icon, tone, tint, label, description, example }, index) => (
+                  <RevealInView key={label} delay={index * 0.06} className="h-full">
+                    <article className="flex h-full flex-col justify-between rounded-[24px] border border-line bg-paper p-5 transition-transform duration-200 hover:-translate-y-0.5 hover:border-[#cfd5c6]">
+                      <div>
+                        <h3>
+                          <Badge tone={tone}>
+                            <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                            {label}
+                          </Badge>
+                        </h3>
+                        <p className="mt-3 text-sm leading-relaxed text-ink-muted">
+                          {description}
+                        </p>
+                      </div>
+                      <p
+                        className={`mt-4 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${tint}`}
+                      >
+                        {example}
                       </p>
-                    </div>
-                    <p
-                      className={`mt-4 rounded-xl px-3.5 py-2.5 text-sm leading-relaxed ${tint}`}
-                    >
-                      {example}
-                    </p>
-                  </article>
+                    </article>
+                  </RevealInView>
                 )
               )}
             </div>
           </section>
 
           {/* Section 5: Universities & HR Tech */}
-          <section
-            id="cho-truong-va-hr"
-            className="mt-12 grid gap-3 sm:mt-16 md:grid-cols-2"
-            aria-label="Giải pháp theo nhu cầu"
-          >
+          <RevealInView>
+            <section
+              id="cho-truong-va-hr"
+              className="mt-12 grid gap-3 sm:mt-16 md:grid-cols-2"
+              aria-label="Giải pháp theo nhu cầu"
+            >
             <article className="flex min-w-0 flex-col items-start rounded-[24px] border border-line bg-paper p-6 sm:p-7">
               <span className="mb-3 grid h-11 w-11 place-items-center rounded-xl bg-mint text-moss">
                 <GraduationCap className="h-5 w-5" aria-hidden="true" />
@@ -438,14 +349,16 @@ export default function LandingPage() {
                 </Link>
               </Button>
             </article>
-          </section>
+            </section>
+          </RevealInView>
 
           {/* Section 6: ND 13 & AI Adapter */}
-          <section
-            id="bao-ve-du-lieu"
-            className="mt-8 grid scroll-mt-6 gap-5 rounded-[24px] border border-line bg-paper/60 px-5 py-5 sm:px-7 md:grid-cols-2"
-            aria-label="Bảo vệ dữ liệu và kiến trúc"
-          >
+          <RevealInView>
+            <section
+              id="bao-ve-du-lieu"
+              className="mt-8 grid scroll-mt-6 gap-5 rounded-[24px] border border-line bg-paper/60 px-5 py-5 sm:px-7 md:grid-cols-2"
+              aria-label="Bảo vệ dữ liệu và kiến trúc"
+            >
             <div className="flex gap-3">
               <LockKeyhole
                 className="mt-0.5 h-5 w-5 shrink-0 text-moss"
@@ -475,10 +388,12 @@ export default function LandingPage() {
                 </p>
               </div>
             </div>
-          </section>
+            </section>
+          </RevealInView>
 
           {/* Section 7: Charcoal Closing CTA Banner */}
-          <section className="mt-9 flex flex-wrap items-center justify-between gap-4 rounded-[28px] bg-ink p-6 text-paper sm:mt-11 sm:p-8">
+          <RevealInView>
+            <section className="mt-9 flex flex-wrap items-center justify-between gap-4 rounded-[28px] bg-ink p-6 text-paper sm:mt-11 sm:p-8">
             <div className="min-w-0">
               <h2 className="text-[clamp(1.6rem,3vw,2.35rem)] font-bold leading-tight tracking-[-0.05em]">
                 Thử một lượt vấn đáp
@@ -505,7 +420,8 @@ export default function LandingPage() {
                 </Link>
               </Button>
             </div>
-          </section>
+            </section>
+          </RevealInView>
         </main>
 
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line py-5 text-sm text-ink-muted">

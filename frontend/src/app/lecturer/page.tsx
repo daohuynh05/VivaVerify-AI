@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import * as m from "motion/react-m";
+import { WARM_SPRING } from "@/components/motion";
 import {
   ArrowRight,
   AudioLines,
@@ -484,16 +486,24 @@ export default function LecturerPortalPage() {
                             setPage(0);
                           }}
                           className={cn(
-                            "inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors cursor-pointer",
+                            "relative inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors cursor-pointer",
                             active
-                              ? "bg-ink text-white"
+                              ? "text-white"
                               : "text-ink-muted hover:bg-canvas hover:text-ink"
                           )}
                         >
-                          <span>{opt.label}</span>
+                          {active && (
+                            <m.span
+                              layoutId="lecturer-filter-pill"
+                              transition={WARM_SPRING}
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 rounded-full bg-ink"
+                            />
+                          )}
+                          <span className="relative z-10">{opt.label}</span>
                           <span
                             className={cn(
-                              "rounded-full px-1.5 py-0.5 font-mono text-xs tabular-nums",
+                              "relative z-10 rounded-full px-1.5 py-0.5 font-mono text-xs tabular-nums",
                               active
                                 ? "bg-white/15 text-white"
                                 : "bg-canvas text-ink-muted"

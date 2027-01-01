@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import { AnimatePresence } from "motion/react";
+import * as m from "motion/react-m";
 import {
   ArrowRight,
   AudioLines,
@@ -22,6 +24,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { Alert, Badge, BrandMark, Button, Card, Modal } from "@/components/ui";
+import { PromptComposer, TextShimmer, WARM_EASE } from "@/components/motion";
 import { useAntiCheat } from "@/hooks/useAntiCheat";
 import { useVoiceViva } from "@/hooks/useVoiceViva";
 import { useWebcam } from "@/hooks/useWebcam";
@@ -297,17 +300,27 @@ export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
                     />
                   </span>
 
-                  {questionMeta && (
-                    <Badge tone={questionMeta.tone}>
-                      <CornerDownRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      {questionMeta.label}
-                      {currentTurn.rephrase_used ? " · Đã diễn đạt lại" : ""}
-                    </Badge>
-                  )}
+                  <AnimatePresence mode="wait" initial={false}>
+                    <m.div
+                      key={`${currentTurn.id}-${currentTurn.rephrase_used ? "r" : "o"}`}
+                      initial={{ opacity: 0, x: 14 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: -14 }}
+                      transition={{ duration: 0.2, ease: WARM_EASE }}
+                    >
+                      {questionMeta && (
+                        <Badge tone={questionMeta.tone}>
+                          <CornerDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          {questionMeta.label}
+                          {currentTurn.rephrase_used ? " · Đã diễn đạt lại" : ""}
+                        </Badge>
+                      )}
 
-                  <h1 className="mt-4 max-w-[820px] break-words text-[clamp(1.3rem,2.4vw,1.95rem)] font-semibold leading-[1.45] tracking-[-0.04em] text-ink">
-                    {currentTurn.question_text}
-                  </h1>
+                      <h1 className="mt-4 max-w-[820px] break-words text-[clamp(1.3rem,2.4vw,1.95rem)] font-semibold leading-[1.45] tracking-[-0.04em] text-ink">
+                        {currentTurn.question_text}
+                      </h1>
+                    </m.div>
+                  </AnimatePresence>
 
                   {/* Signature Waveform Audio Player + Rephrase Pill */}
                   <div className="mt-5 flex flex-wrap items-center gap-2.5">
@@ -401,17 +414,63 @@ export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
                     </span>
                   </div>
 
-                  <textarea
+                  <PromptComposer
                     id="studentAnswer"
-                    rows={5}
                     value={answerText}
-                    onChange={(e) => setAnswerText(e.target.value)}
+                    onChange={setAnswerText}
                     disabled={submitting}
                     placeholder="Nêu kết luận của bạn, rồi giải thích bằng lập luận và minh chứng từ bài nộp..."
-                    className="min-h-[132px] w-full resize-y rounded-[15px] border border-[#dbded2] bg-[#fdfcf7] px-4 py-3 text-sm leading-relaxed text-ink placeholder:text-ink-muted focus:border-moss focus:outline-none disabled:opacity-60"
+                    statusBanner={
+                      submitting ? (
+                        <TextShimmer>
+                          AI đang đối chiếu lập luận với [Trang {currentTurn.citation_page}] và chấm điểm Rubric...
+                        </TextShimmer>
+                      ) : rephrasing ? (
+                        <TextShimmer>
+                          Đang diễn đạt lại câu hỏi giữ nguyên trọng tâm luận điểm...
+                        </TextShimmer>
+                      ) : undefined
+                    }
+                    footerLeft={
+                      <Button
+                        variant={isListening ? "secondary" : "mint"}
+                        size="md"
+                        onClick={toggleListening}
+                        className={cn(
+                          isListening &&
+                            "border-[#e6ccbf] bg-apricot text-apricot-ink hover:bg-[#f2dbc3]"
+                        )}
+                      >
+                        {isListening ? (
+                          <>
+                            <Square className="h-4 w-4" aria-hidden="true" />
+                            Dừng nói
+                          </>
+                        ) : (
+                          <>
+                            <Mic className="h-4 w-4" aria-hidden="true" />
+                            Bắt đầu nói (vi-VN)
+                          </>
+                        )}
+                      </Button>
+                    }
+                    footerRight={
+                      <Button
+                        type="submit"
+                        variant="primary"
+                        size="md"
+                        loading={submitting}
+                        disabled={!answerText.trim() || submitting}
+                      >
+                        {submitting ? "Đang chấm điểm..." : "Gửi câu trả lời"}
+                        {!submitting && (
+                          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                        )}
+                      </Button>
+                    }
                   />
 
-                  <p className="mt-2 text-xs text-ink-muted">
+                  <p className="mt-2.5 text-xs text-ink-muted">
                     Nhận dạng giọng nói do trình duyệt xử lý. Chỉ văn bản đã kiểm tra được gửi.
                   </p>
 
@@ -426,43 +485,6 @@ export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
                       {error}
                     </Alert>
                   )}
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-                    <Button
-                      variant={isListening ? "secondary" : "mint"}
-                      size="lg"
-                      onClick={toggleListening}
-                      className={cn(
-                        isListening &&
-                          "border-[#e6ccbf] bg-apricot text-apricot-ink hover:bg-[#f2dbc3]"
-                      )}
-                    >
-                      {isListening ? (
-                        <>
-                          <Square className="h-4 w-4" aria-hidden="true" />
-                          Dừng nói
-                        </>
-                      ) : (
-                        <>
-                          <Mic className="h-4 w-4" aria-hidden="true" />
-                          Bắt đầu nói (vi-VN)
-                        </>
-                      )}
-                    </Button>
-
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      size="lg"
-                      loading={submitting}
-                      disabled={!answerText.trim() || submitting}
-                    >
-                      {submitting ? "Đang chấm điểm..." : "Gửi câu trả lời"}
-                      {!submitting && (
-                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </Button>
-                  </div>
                 </form>
               </Card>
             )}

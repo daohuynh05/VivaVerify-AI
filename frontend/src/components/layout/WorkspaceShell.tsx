@@ -2,6 +2,8 @@
 
 import * as React from "react";
 import Link from "next/link";
+import * as m from "motion/react-m";
+import { WARM_SPRING } from "@/components/motion";
 import {
   AudioLines,
   BookOpen,
@@ -106,13 +108,25 @@ export function WorkspaceShell({
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => onSelectNav(item.id)}
                   className={cn(
-                    "grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors cursor-pointer",
+                    "relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors cursor-pointer",
                     isActive
-                      ? "bg-ink text-white hover:bg-ink"
-                      : "hover:bg-[#e8e6dc]"
+                      ? "text-white"
+                      : "text-ink hover:bg-[#e8e6dc]"
                   )}
                 >
-                  <Icon className="h-[19px] w-[19px]" strokeWidth={1.7} aria-hidden="true" />
+                  {isActive && (
+                    <m.span
+                      layoutId={`vv-rail-active-${kind}`}
+                      transition={WARM_SPRING}
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 rounded-full bg-ink"
+                    />
+                  )}
+                  <Icon
+                    className="relative z-10 h-[19px] w-[19px]"
+                    strokeWidth={1.7}
+                    aria-hidden="true"
+                  />
                 </button>
               );
             })}

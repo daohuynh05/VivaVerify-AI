@@ -84,17 +84,38 @@
   font-variant-numeric: tabular-nums;
 }
 
-@keyframes drawer-slide-in {
-  from {
-    transform: translateX(100%);
+@keyframes vv-shimmer {
+  0% {
+    background-position: 100% 50%;
   }
-  to {
-    transform: translateX(0);
+  100% {
+    background-position: 0% 50%;
   }
 }
 
-.animate-drawer-in {
-  animation: drawer-slide-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+.vv-text-shimmer {
+  background: linear-gradient(
+    90deg,
+    #5b5c51 0%,
+    #5b5c51 35%,
+    #3b5239 50%,
+    #1e2329 56%,
+    #5b5c51 70%,
+    #5b5c51 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: vv-shimmer 2.1s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vv-text-shimmer {
+    background: none;
+    color: var(--moss);
+    animation: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
