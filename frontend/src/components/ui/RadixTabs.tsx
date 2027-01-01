@@ -61,8 +61,8 @@ export const RadixTabsList = React.forwardRef<
         variant === "segmented"
           ? "grid rounded-full bg-[#efede6] p-1"
           : variant === "pills"
-          ? "flex flex-wrap gap-1.5"
-          : "flex flex-wrap gap-1",
+          ? "no-scrollbar flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap"
+          : "no-scrollbar flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto sm:flex-wrap",
         className
       )}
       {...props}

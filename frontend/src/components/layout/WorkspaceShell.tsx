@@ -57,7 +57,9 @@ const NAV_SETS: Record<"student" | "lecturer", RailItem[]> = {
 
 function getInitials(name?: string | null): string {
   if (!name) return "VV";
-  const parts = name.trim().split(/\s+/);
+  const cleaned = name.replace(/\([^)]*\)/g, " ").trim();
+  const parts = (cleaned || name).split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "VV";
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return `${parts[parts.length - 2]?.[0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`.toUpperCase();
 }
@@ -88,7 +90,7 @@ export function WorkspaceShell({
   return (
     <div
       className={cn(
-        "mx-auto flex min-h-screen max-w-[1536px] flex-col gap-3 px-3 py-3 md:gap-5 md:px-5 md:py-5",
+        "mx-auto grid min-h-screen w-full max-w-[1536px] grid-cols-[minmax(0,1fr)] content-start gap-3 px-3 py-3 md:flex md:gap-5 md:px-5 md:py-5",
         !hideRail && "md:flex-row"
       )}
     >
@@ -180,7 +182,7 @@ export function WorkspaceShell({
         </aside>
       )}
 
-      <main className="min-w-0 flex-1">{children}</main>
+      <main className="w-full min-w-0 flex-1">{children}</main>
 
       <Modal
         open={modal === "help"}

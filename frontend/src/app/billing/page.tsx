@@ -130,10 +130,11 @@ export default function BillingPage() {
 
       {error && <Alert tone="error">{error}</Alert>}
 
-      <div className="flex justify-center">
+      <div className="flex w-full justify-center overflow-hidden">
         <RadixTabs
           value={segment}
           onValueChange={(v) => setSegment(v as SegmentTab)}
+          className="max-w-full"
         >
           <RadixTabsList variant="pills" aria-label="Phân khúc gói cước">
             <RadixTabsTrigger value="all" variant="pills">

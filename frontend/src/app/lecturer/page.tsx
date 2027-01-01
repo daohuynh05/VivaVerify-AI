@@ -213,7 +213,7 @@ export default function LecturerPortalPage() {
       user={user}
       onLogout={logout}
     >
-      <div className="mx-auto max-w-[1380px] py-1 sm:px-1 md:py-3">
+      <div className="mx-auto w-full min-w-0 max-w-[1380px] py-1 sm:px-1 md:py-3">
         {/* Warm Editorial Header matching Cổng giảng viên.png 1:1 */}
         <header className="mb-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -439,7 +439,7 @@ export default function LecturerPortalPage() {
             {/* Main 2-Column Area: Sessions Table + Right Diagnosis & Heatmap */}
             <div
               className={cn(
-                "grid items-start gap-4",
+                "grid grid-cols-[minmax(0,1fr)] items-start gap-4",
                 section === "home" &&
                   "xl:grid-cols-[minmax(0,1fr)_320px]"
               )}
@@ -459,7 +459,7 @@ export default function LecturerPortalPage() {
                   <div
                     role="group"
                     aria-label="Lọc danh sách phiên thi"
-                    className="mt-3 flex flex-wrap gap-1.5"
+                    className="no-scrollbar mt-3 flex max-w-full flex-nowrap items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap"
                   >
                     {(
                       [
@@ -486,7 +486,7 @@ export default function LecturerPortalPage() {
                             setPage(0);
                           }}
                           className={cn(
-                            "relative inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors cursor-pointer",
+                            "relative inline-flex min-h-[38px] shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold whitespace-nowrap transition-colors cursor-pointer",
                             active
                               ? "text-white"
                               : "text-ink-muted hover:bg-canvas hover:text-ink"
@@ -527,7 +527,7 @@ export default function LecturerPortalPage() {
                   </div>
                 ) : (
                   <>
-                    <div className="overflow-x-auto border-t border-line">
+                    <div className="w-full max-w-full overflow-x-auto border-t border-line">
                       <table className="w-full min-w-[680px] border-collapse text-left text-sm">
                         <thead className="bg-[#efede4] text-xs font-semibold text-ink-muted">
                           <tr>

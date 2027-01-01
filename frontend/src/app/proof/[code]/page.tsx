@@ -106,53 +106,68 @@ export default function PublicProofCardPage() {
   return (
     <div className="min-h-screen bg-canvas text-ink print:bg-white">
       <main className="mx-auto max-w-[1040px] px-4 py-4 sm:px-8 sm:py-6 print:max-w-none print:p-0">
-        {/* Floating Warm Top Action Bar matching proof.png 1:1 */}
-        <header className="no-print mb-5 flex flex-wrap items-center justify-between gap-2 rounded-[22px] border border-line bg-paper px-4 py-2 sm:mb-6 sm:px-5">
+        {/* Floating Warm Top Action Bar — single compact row on Mobile */}
+        <header className="no-print mb-5 flex items-center justify-between gap-2 rounded-[22px] border border-line bg-paper px-3 py-2 sm:mb-6 sm:px-5">
           <Link
             href="/"
-            className="inline-flex min-h-[44px] items-center gap-2.5 font-bold tracking-[-0.045em] text-ink"
+            className="inline-flex min-h-[42px] shrink-0 items-center gap-2 font-bold tracking-[-0.045em] text-ink sm:gap-2.5"
           >
-            <BrandMark tone="dark" />
-            <span className="text-[19px]">
+            <BrandMark tone="dark" className="h-9 w-9 sm:h-10 sm:w-10" />
+            <span className="text-[17px] sm:text-[19px]">
               VivaVerify{" "}
-              <span className="text-[13px] font-semibold text-moss">AI</span>
+              <span className="text-[12px] font-semibold text-moss sm:text-[13px]">
+                AI
+              </span>
             </span>
           </Link>
 
-          <nav aria-label="Thao tác chứng thư" className="flex flex-wrap items-center gap-2">
+          <nav aria-label="Thao tác chứng thư" className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {proof ? (
               <>
                 <Button
                   variant="secondary"
                   size="sm"
+                  aria-label="Sao chép liên kết chứng thư"
                   onClick={() => void handleCopyLink()}
+                  className="min-h-[38px] px-3 text-xs sm:px-4 sm:text-sm"
                 >
                   {copied ? (
                     <>
                       <Check className="h-4 w-4 text-moss" aria-hidden="true" />
-                      Đã sao chép
+                      <span className="hidden sm:inline">Đã sao chép</span>
+                      <span className="sm:hidden">Đã chép</span>
                     </>
                   ) : (
                     <>
                       <Copy className="h-4 w-4" aria-hidden="true" />
-                      Sao chép liên kết
+                      <span className="hidden sm:inline">Sao chép liên kết</span>
+                      <span className="sm:hidden">Chép</span>
                     </>
                   )}
                 </Button>
                 <Button
                   variant="primary"
                   size="sm"
+                  aria-label="In chứng thư"
                   onClick={() => window.print()}
+                  className="min-h-[38px] px-3 text-xs sm:px-4 sm:text-sm"
                 >
                   <Printer className="h-4 w-4" aria-hidden="true" />
-                  In chứng thư
+                  <span className="hidden sm:inline">In chứng thư</span>
+                  <span className="sm:hidden">In</span>
                 </Button>
               </>
             ) : (
-              <Button variant="secondary" size="sm" asChild>
+              <Button
+                variant="secondary"
+                size="sm"
+                asChild
+                className="min-h-[38px] px-3 text-xs sm:px-4 sm:text-sm"
+              >
                 <Link href="/#tra-cuu">
                   <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-                  Về tra cứu
+                  <span className="hidden sm:inline">Về tra cứu</span>
+                  <span className="sm:hidden">Tra cứu</span>
                 </Link>
               </Button>
             )}
