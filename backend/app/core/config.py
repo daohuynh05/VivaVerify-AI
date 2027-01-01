@@ -18,8 +18,9 @@ class Settings(BaseSettings):
     # Database: SQLite by default for zero-setup local run; switch to postgresql://... in production
     DATABASE_URL: str = "sqlite:///./vivaverify.db"
 
-    # CORS
+    # CORS (FRONTEND_URL + optional comma-separated extra origins, e.g. *.workers.dev & custom domain)
     FRONTEND_URL: str = "http://localhost:3000"
+    CORS_ORIGINS: str = ""
 
     # Upload limits
     MAX_UPLOAD_MB: int = 10
@@ -55,6 +56,25 @@ class Settings(BaseSettings):
 
     # Upload directory
     UPLOAD_DIR: str = "./uploads"
+
+    @property
+    def normalized_database_url(self) -> str:
+        url = self.DATABASE_URL.strip()
+        if url.startswith("postgres://"):
+            return "postgresql://" + url[len("postgres://") :]
+        return url
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        origins: list[str] = []
+        raw_items = [self.FRONTEND_URL, *self.CORS_ORIGINS.split(",")]
+        if self.APP_ENV.lower() != "production":
+            raw_items.extend(["http://localhost:3000", "http://127.0.0.1:3000"])
+        for item in raw_items:
+            cleaned = item.strip().rstrip("/")
+            if cleaned and cleaned not in origins:
+                origins.append(cleaned)
+        return origins
 
     def validate_production_secrets(self) -> None:
         if self.APP_ENV.lower() == "production":
