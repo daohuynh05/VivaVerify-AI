@@ -6,7 +6,7 @@ import { AnimatePresence } from "motion/react";
 import * as m from "motion/react-m";
 import { ArrowUpRight, AudioLines, BadgeCheck } from "lucide-react";
 import { Badge } from "@/components/ui";
-import { WARM_EASE } from "@/components/motion";
+import { WARM_EASE, WARM_SPRING } from "@/components/motion";
 import { cn } from "@/lib/cn";
 
 interface PreviewTurn {
@@ -17,6 +17,8 @@ interface PreviewTurn {
   page: number;
   quote: string;
 }
+
+const CYCLE_MS = 5500;
 
 const PREVIEW_TURNS: PreviewTurn[] = [
   {
@@ -54,6 +56,7 @@ const PREVIEW_TURNS: PreviewTurn[] = [
 export function InteractiveProductPreview() {
   const [activeIdx, setActiveIdx] = React.useState(0);
   const [paused, setPaused] = React.useState(false);
+  const tiltRef = React.useRef<HTMLDivElement | null>(null);
 
   React.useEffect(() => {
     if (paused) return;
@@ -65,9 +68,34 @@ export function InteractiveProductPreview() {
     }
     const id = window.setInterval(() => {
       setActiveIdx((prev) => (prev + 1) % PREVIEW_TURNS.length);
-    }, 5500);
+    }, CYCLE_MS);
     return () => window.clearInterval(id);
   }, [paused]);
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const el = tiltRef.current;
+    if (!el) return;
+    if (
+      typeof window !== "undefined" &&
+      (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ||
+        !window.matchMedia?.("(hover: hover)").matches)
+    ) {
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5; // -0.5 .. 0.5
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    const rotY = (px * 7).toFixed(2); // max +-3.5deg
+    const rotX = (-py * 6).toFixed(2); // max +-3deg
+    el.style.transform = `perspective(1000px) rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+  };
+
+  const resetTilt = () => {
+    if (tiltRef.current) {
+      tiltRef.current.style.transform =
+        "perspective(1000px) rotateX(0deg) rotateY(0deg)";
+    }
+  };
 
   const current = PREVIEW_TURNS[activeIdx];
 
@@ -75,7 +103,11 @@ export function InteractiveProductPreview() {
     <figure
       aria-label="Bản xem trước phòng thi và chứng thư mẫu"
       onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={() => {
+        setPaused(false);
+        resetTilt();
+      }}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
       className="relative isolate min-w-0 overflow-hidden rounded-[30px] border border-[#d6ddce] bg-[#e5eadf] px-4 pt-4 pb-6 sm:px-6 sm:pt-5 lg:px-7"
@@ -97,7 +129,12 @@ export function InteractiveProductPreview() {
           </pattern>
         </defs>
         <path fill="url(#preview-dots)" d="M0 0h560v420H0z" />
-        <g fill="none" stroke="#a1b096" strokeOpacity=".65">
+        <g
+          fill="none"
+          stroke="#a1b096"
+          strokeOpacity=".65"
+          className="vv-orbit-slow"
+        >
           <ellipse
             cx="484"
             cy="338"
@@ -124,12 +161,12 @@ export function InteractiveProductPreview() {
 
       <figcaption className="mb-3 flex items-center justify-between gap-2 text-sm font-semibold text-moss">
         <span className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-[#607a58]" />
+          <span className="vv-radar-dot h-2 w-2 rounded-full bg-[#607a58] text-[#607a58]" />
           Xem trước sản phẩm
         </span>
 
         <div
-          className="inline-flex items-center gap-1 rounded-full bg-paper/75 p-0.5 backdrop-blur-[2px]"
+          className="inline-flex items-center gap-1 rounded-full bg-paper/80 p-0.5 backdrop-blur-[2px]"
           role="tablist"
           aria-label="Chọn câu hỏi mẫu"
         >
@@ -143,70 +180,108 @@ export function InteractiveProductPreview() {
                 aria-selected={isSelected}
                 onClick={() => setActiveIdx(idx)}
                 className={cn(
-                  "rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer",
-                  isSelected
-                    ? "bg-ink text-white"
-                    : "text-moss hover:bg-mint/70"
+                  "relative rounded-full px-2 py-0.5 font-mono text-[11px] font-semibold transition-colors cursor-pointer",
+                  isSelected ? "text-white" : "text-moss hover:bg-mint/70"
                 )}
               >
-                {item.indexLabel}
+                {isSelected && (
+                  <m.span
+                    layoutId="vv-preview-tab"
+                    transition={WARM_SPRING}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 rounded-full bg-ink"
+                  />
+                )}
+                <span className="relative z-10">{item.indexLabel}</span>
               </button>
             );
           })}
         </div>
       </figcaption>
 
-      <div className="relative rounded-[24px] border border-line bg-paper shadow-[0_12px_24px_-18px_rgba(83,99,76,0.4)]">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
-          <span className="flex items-center gap-2 text-sm font-bold text-ink">
-            <AudioLines className="h-4 w-4 text-moss" aria-hidden="true" />
-            Phòng vấn đáp Socratic
-          </span>
-          <Badge tone="neutral">Câu {current.indexLabel} / 04</Badge>
+      <div
+        ref={tiltRef}
+        className="transition-transform duration-200 ease-out will-change-transform"
+      >
+        <div className="relative overflow-hidden rounded-[24px] border border-line bg-paper shadow-[0_16px_32px_-20px_rgba(68,84,61,0.45)]">
+          {/* Slow Moss Border Beam (60fps GPU-only) */}
+          <span aria-hidden="true" className="vv-border-beam" />
+
+          {/* Auto-advance subtle progress bar */}
+          <div
+            aria-hidden="true"
+            className="h-[2.5px] w-full overflow-hidden bg-[#eceae0]"
+          >
+            {!paused && (
+              <m.div
+                key={`progress-${activeIdx}`}
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: CYCLE_MS / 1000, ease: "linear" }}
+                className="h-full origin-left bg-[#607a58]/70"
+              />
+            )}
+          </div>
+
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-3 sm:px-5">
+            <span className="flex items-center gap-2 text-sm font-bold text-ink">
+              <AudioLines className="h-4 w-4 text-moss" aria-hidden="true" />
+              Phòng vấn đáp Socratic
+            </span>
+            <Badge tone="neutral">Câu {current.indexLabel} / 04</Badge>
+          </div>
+
+          <div className="relative z-10 min-h-[208px] p-4 sm:min-h-[196px] sm:p-5">
+            <AnimatePresence mode="wait" initial={false}>
+              <m.div
+                key={current.indexLabel}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.24, ease: WARM_EASE }}
+              >
+                <Badge tone={current.tone}>{current.tag}</Badge>
+                <p className="mt-2.5 text-lg font-bold leading-snug tracking-tight text-ink sm:text-[21px]">
+                  {current.question}
+                </p>
+                <blockquote className="mt-3 rounded-xl border border-line bg-[#f2f0e8] px-3.5 py-2.5 text-sm leading-relaxed text-ink-muted">
+                  <strong className="mr-1.5 font-mono text-xs text-moss">
+                    [Trang {current.page}]
+                  </strong>
+                  “{current.quote}”
+                </blockquote>
+              </m.div>
+            </AnimatePresence>
+          </div>
         </div>
 
-        <div className="min-h-[208px] p-4 sm:min-h-[196px] sm:p-5">
-          <AnimatePresence mode="wait" initial={false}>
-            <m.div
-              key={current.indexLabel}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.24, ease: WARM_EASE }}
-            >
-              <Badge tone={current.tone}>{current.tag}</Badge>
-              <p className="mt-2.5 text-lg font-bold leading-snug tracking-tight text-ink sm:text-[21px]">
-                {current.question}
-              </p>
-              <blockquote className="mt-3 rounded-xl border border-line bg-[#f2f0e8] px-3.5 py-2.5 text-sm leading-relaxed text-ink-muted">
-                <strong className="mr-1.5 font-mono text-xs text-moss">
-                  [Trang {current.page}]
-                </strong>
-                “{current.quote}”
-              </blockquote>
-            </m.div>
-          </AnimatePresence>
+        {/* Ambient floating Proof Card badge */}
+        <div className="vv-float-slow relative mt-3.5 ml-auto max-w-[350px]">
+          <Link
+            href="/proof/VV-2026-PTIT-8841"
+            className="vv-sheen group flex min-h-[44px] items-center gap-3 rounded-2xl border border-[#d1dbca] bg-paper p-3 shadow-[0_12px_28px_-16px_rgba(68,84,61,0.52)] transition-all duration-200 hover:-translate-y-0.5 hover:border-moss"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-mint text-moss transition-transform duration-200 group-hover:-rotate-6 group-hover:scale-105">
+              <BadgeCheck className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-ink">
+                Chứng thư mẫu
+              </span>
+              <span className="block break-words font-mono text-xs text-ink-muted">
+                VV-2026-PTIT-8841
+              </span>
+            </span>
+            <span className="hidden sm:inline-flex">
+              <Badge tone="mint">Đã duyệt</Badge>
+            </span>
+            <ArrowUpRight
+              className="h-4 w-4 shrink-0 text-moss transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+              aria-hidden="true"
+            />
+          </Link>
         </div>
       </div>
-
-      <Link
-        href="/proof/VV-2026-PTIT-8841"
-        className="relative mt-3 ml-auto flex min-h-[44px] max-w-[350px] items-center gap-3 rounded-2xl border border-[#d1dbca] bg-paper p-3 shadow-[0_10px_26px_-18px_rgba(83,99,76,0.5)] transition-all duration-200 hover:-translate-y-0.5 hover:border-moss"
-      >
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-mint text-moss">
-          <BadgeCheck className="h-5 w-5" aria-hidden="true" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-bold text-ink">Chứng thư mẫu</span>
-          <span className="block break-words font-mono text-xs text-ink-muted">
-            VV-2026-PTIT-8841
-          </span>
-        </span>
-        <span className="hidden sm:inline-flex">
-          <Badge tone="mint">Đã duyệt</Badge>
-        </span>
-        <ArrowUpRight className="h-4 w-4 shrink-0 text-moss" aria-hidden="true" />
-      </Link>
     </figure>
   );
 }

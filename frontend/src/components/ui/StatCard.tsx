@@ -24,14 +24,14 @@ export function StatCard({
   return (
     <article
       className={cn(
-        "min-w-0 rounded-[17px] border border-line bg-paper px-4 py-3.5 transition-colors duration-200 hover:border-[#cfd5c6] sm:px-5 sm:py-4",
+        "group min-w-0 rounded-[17px] border border-line bg-paper px-4 py-3.5 transition-[transform,border-color,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:border-[#cfd5c6] hover:shadow-[0_10px_24px_-18px_rgba(48,44,24,0.28)] sm:px-5 sm:py-4",
         className
       )}
     >
       <div className="flex items-center gap-2.5">
         <span
           className={cn(
-            "grid h-9 w-9 shrink-0 place-items-center rounded-[11px]",
+            "grid h-9 w-9 shrink-0 place-items-center rounded-[11px] transition-transform duration-300 ease-out group-hover:-rotate-6 group-hover:scale-110",
             iconTintClass
           )}
         >

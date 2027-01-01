@@ -357,21 +357,34 @@ export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
                         preserveAspectRatio="xMidYMid meet"
                         className="h-7 min-w-0 flex-1"
                       >
-                        {WAVEFORM_BARS.map((height, i) => (
-                          <rect
-                            key={i}
-                            x={i * 4}
-                            y={(34 - height) / 2}
-                            width="2"
-                            height={height}
-                            rx="1"
-                            fill={
-                              i / WAVEFORM_BARS.length < speechProgress
-                                ? "#3b5239"
-                                : "#9aa793"
-                            }
-                          />
-                        ))}
+                        {WAVEFORM_BARS.map((height, i) => {
+                          const isWaveLive =
+                            speechState === "playing" || isListening;
+                          return (
+                            <rect
+                              key={i}
+                              x={i * 4}
+                              y={(34 - height) / 2}
+                              width="2"
+                              height={height}
+                              rx="1"
+                              className={
+                                isWaveLive
+                                  ? "vv-wave-bar-active"
+                                  : "vv-wave-bar-idle"
+                              }
+                              style={{
+                                animationDelay: `${(i % 10) * 85}ms`,
+                              }}
+                              fill={
+                                isListening ||
+                                i / WAVEFORM_BARS.length < speechProgress
+                                  ? "#3b5239"
+                                  : "#9aa793"
+                              }
+                            />
+                          );
+                        })}
                       </svg>
                       <Volume2
                         aria-hidden="true"
@@ -443,7 +456,11 @@ export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
                       >
                         {isListening ? (
                           <>
-                            <Square className="h-4 w-4" aria-hidden="true" />
+                            <span
+                              aria-hidden="true"
+                              className="vv-radar-dot h-2 w-2 rounded-full bg-[#b04b3b] text-[#b04b3b]"
+                            />
+                            <Square className="h-3.5 w-3.5" aria-hidden="true" />
                             Dừng nói
                           </>
                         ) : (
@@ -586,10 +603,14 @@ export function VivaRoom({ session, onSessionUpdated, onExit }: VivaRoomProps) {
                       {done &&
                       t?.turn_score !== null &&
                       t?.turn_score !== undefined ? (
-                        <span className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold tabular-nums">
+                        <m.span
+                          initial={{ scale: 0.75, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold tabular-nums"
+                        >
                           <Check className="h-3 w-3" aria-hidden="true" />
                           {formatScore(t.turn_score)}
-                        </span>
+                        </m.span>
                       ) : (
                         <span className="text-[11px] whitespace-nowrap">
                           {active ? "Đang hỏi" : "Chờ"}

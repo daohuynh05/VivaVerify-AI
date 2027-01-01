@@ -560,14 +560,14 @@ export default function LecturerPortalPage() {
                             return (
                               <tr
                                 key={s.id}
-                                className="transition-colors hover:bg-[#f6f4ed]"
+                                className="group transition-colors duration-150 hover:bg-[#f4f2ea]"
                               >
                                 <td className="px-5 py-4">
                                   <div className="flex items-center gap-2.5">
                                     <span
                                       aria-hidden="true"
                                       className={cn(
-                                        "grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold",
+                                        "grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold transition-transform duration-200 group-hover:scale-105",
                                         avatarTone
                                       )}
                                     >

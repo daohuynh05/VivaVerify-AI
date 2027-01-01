@@ -73,18 +73,24 @@
 ## 5. Motion System & Micro-interactions (Performance-First)
 
 - **Thư viện lõi duy nhất:** `motion` (`motion/react` + `motion/react-m`), bọc toàn app bằng `<MotionProvider>` sử dụng `LazyMotion` (nạp bất đồng bộ `domMax` sau hydration để giữ initial bundle ~`5 KB` gzip) + `MotionConfig reducedMotion="user"`.
-- **Bộ primitive tự sở hữu (`frontend/src/components/motion/`):** Lấy cảm hứng từ **Motion-Primitives** và **prompt-kit**, tinh chỉnh đúng token Warm Organic (`#EDEBE4`, `#FBFBF9`, `#3B5239`, `#1E2329`):
+- **Bộ primitive tự sở hữu (`frontend/src/components/motion/`):** Lấy cảm hứng từ **Motion-Primitives**, **prompt-kit** và **Magic UI**, tinh chỉnh đúng token Warm Organic (`#EDEBE4`, `#FBFBF9`, `#3B5239`, `#1E2329`):
   - `MotionProvider` — `LazyMotion` async `domMax` + `MotionConfig reducedMotion="user"`.
-  - `RevealInView` — Xuất hiện mượt dưới fold (`viewport={{ once: true, amount: 0.15 }}`), chỉ dùng `opacity` + `translateY(12px)`.
-  - `TextShimmer` — Hiệu ứng ánh sáng lướt 100% CSS cho trạng thái AI đang phân tích/chấm điểm (`0 KB` JS, GPU-only).
-  - `AnimatedNumber` — Chạy số mượt 1 lần cho `StatCard` (khóa `tabular-nums`, tắt khi `prefers-reduced-motion`).
-  - `PromptComposer` — Khung nhập lập luận tự giãn chiều cao gọn trong `VivaRoom` (tích hợp thanh action giọng nói + gửi bài).
+  - `RevealInView` — Xuất hiện mượt dưới fold (`viewport={{ once: true, amount: 0.15 }}`), chỉ dùng `opacity` + `translateY(14px)`.
+  - `SpotlightCard` — Quầng sáng màu ngữ nghĩa theo vị trí chuột qua biến CSS `--mx`/`--my` (`0` React re-render), hỗ trợ tùy chọn viền sáng Moss chạy chậm (`BorderBeam`).
+  - `AmbientMarquee` — Dải thẻ chủ đề Socratic tự chạy ngang mượt (`36s/vòng`, tự dừng khi hover, mờ 2 mép).
+  - `OrganicUnderline` — Nét gạch chân cong hữu cơ tự vẽ bằng SVG `pathLength` dưới từ khóa Hero.
+  - `HoldToConfirmButton` — Nút nhấn giữ `1.2s` có thanh tiến trình chạy đầy chống bấm nhầm thao tác nhạy cảm (hủy dữ liệu NĐ 13).
+  - `TextShimmer` — Hiệu ứng ánh sáng lướt 100% CSS cho trạng thái AI đang phân tích/chấm điểm.
+  - `AnimatedNumber` — Chạy số mượt 1 lần cho `StatCard` (khóa `tabular-nums`).
+  - `PromptComposer` — Khung nhập lập luận tự giãn chiều cao gọn trong `VivaRoom`.
+- **Hiệu ứng sống động & Ambient 60fps (Không giật lag):**
+  - Landing Page: `InteractiveProductPreview` nghiêng 3D nhẹ (`±3.5°`) theo chuột, thẻ Chứng thư mẫu bồng bềnh nhẹ (`vv-float-slow`), vòng nền xoay cực chậm, viền sáng Moss mảnh + thanh tiến trình `5.5s` tự luân chuyển câu hỏi; `AmbientMarquee` tự chạy ngang; đường nối `STEPS` có hạt sáng chạy qua `01 → 04`.
+  - App Portals: `Button` nhấc nhẹ khi hover & lún `scale(0.97)` khi nhấn + mũi tên trượt theo hướng; `VivaRoom` sóng âm nhấp nhô khi phát TTS/thu Mic; `WorkspaceShell` hiện Floating Pill Tooltip Charcoal trượt mượt khi hover icon rail; `Proof Card` có ánh giấy mỹ thuật (`paper sheen`) theo chuột & con dấu đóng dấu nhẹ (tự tắt khi in).
 - **Nhịp & Easing chuẩn (Warm Organic — êm, không nảy gắt):**
   - Easing tiêu chuẩn: `cubic-bezier(0.22, 1, 0.36, 1)`.
-  - Thời lượng: Micro-interaction `160–220ms`, Chuyển câu/Drawer/Modal `220–280ms`, Reveal khi cuộn `320–420ms`.
+  - Thời lượng: Micro-interaction `160–220ms`, Chuyển câu/Drawer/Modal `200–280ms`, Reveal khi cuộn `320–420ms`.
   - Spring mượt cho Drawer / Tab Pill / Rail Active: `{ type: "spring", stiffness: 380, damping: 34, mass: 0.9 }`.
-- **Luật bảo vệ Core Web Vitals (Cấm tuyệt đối):**
+- **Luật bảo vệ 60fps & Core Web Vitals:**
   1. **Bảo vệ LCP & SSR:** Giữ Landing Page (`/`) là **Server Component**; không ẩn `<h1>` Hero bằng `opacity: 0` chờ JS mới hiện.
-  2. **Chỉ animate GPU-composited (`transform`, `opacity`):** Cấm animate `filter: blur()`, `width`, `height`, `top`, `left` gây repaint/layout thrashing.
-  3. **Cấm vòng lặp GPU vô hạn khi đứng yên:** Không gắn `BorderBeam`/glow chạy 24/7 hay `Lenis` smooth-scroll chiếm main-thread trên Dashboard/Phòng thi.
-  4. **Tôn trọng `prefers-reduced-motion`:** Mọi chuyển động dịch chuyển/layout tự tắt khi người dùng bật chế độ giảm chuyển động trên OS.
+  2. **Chỉ animate GPU-composited (`transform`, `opacity`, CSS vars `--mx/--my`):** Không gây React re-render khi di chuột, không dùng `filter: blur()` động trên văn bản.
+  3. **Tôn trọng `prefers-reduced-motion` & màn hình cảm ứng:** Tự tắt hover spotlight/tilt trên touch (`@media (hover: hover)`), tự tắt mọi ambient loop khi bật chế độ giảm chuyển động trên OS và khi in (`@media print`).

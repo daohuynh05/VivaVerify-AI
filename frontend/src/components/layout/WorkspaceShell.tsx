@@ -62,6 +62,17 @@ function getInitials(name?: string | null): string {
   return `${parts[parts.length - 2]?.[0] ?? ""}${parts[parts.length - 1]?.[0] ?? ""}`.toUpperCase();
 }
 
+function RailTooltip({ label }: { label: string }) {
+  return (
+    <span
+      role="tooltip"
+      className="pointer-events-none absolute left-[calc(100%+12px)] z-40 hidden -translate-x-1 rounded-full bg-ink px-3 py-1.5 text-xs font-semibold whitespace-nowrap text-white opacity-0 shadow-elevated transition-all duration-150 ease-out group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 md:inline-block"
+    >
+      {label}
+    </span>
+  );
+}
+
 export function WorkspaceShell({
   kind,
   activeId,
@@ -86,10 +97,10 @@ export function WorkspaceShell({
           <Link
             href="/"
             aria-label="Về trang chủ VivaVerify AI"
-            title="Về trang chủ VivaVerify AI"
-            className="mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-xl md:mr-0 md:mb-5"
+            className="group relative mr-1 grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-transform duration-150 hover:scale-105 active:scale-95 md:mr-0 md:mb-5"
           >
             <BrandMark tone="sage" />
+            <RailTooltip label="Trang chủ VivaVerify" />
           </Link>
 
           <nav
@@ -103,12 +114,11 @@ export function WorkspaceShell({
                 <button
                   key={item.id}
                   type="button"
-                  title={item.label}
                   aria-label={item.label}
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => onSelectNav(item.id)}
                   className={cn(
-                    "relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors cursor-pointer",
+                    "group relative grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors cursor-pointer active:scale-95",
                     isActive
                       ? "text-white"
                       : "text-ink hover:bg-[#e8e6dc]"
@@ -123,10 +133,11 @@ export function WorkspaceShell({
                     />
                   )}
                   <Icon
-                    className="relative z-10 h-[19px] w-[19px]"
+                    className="relative z-10 h-[19px] w-[19px] transition-transform duration-200 group-hover:scale-110"
                     strokeWidth={1.7}
                     aria-hidden="true"
                   />
+                  <RailTooltip label={item.label} />
                 </button>
               );
             })}
@@ -136,28 +147,34 @@ export function WorkspaceShell({
             <Link
               href="/billing"
               aria-label="Gói cước"
-              title="Gói cước"
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-canvas"
+              className="group relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-canvas active:scale-95"
             >
-              <CreditCard className="h-[19px] w-[19px]" strokeWidth={1.65} aria-hidden="true" />
+              <CreditCard className="h-[19px] w-[19px] transition-transform duration-200 group-hover:scale-110" strokeWidth={1.65} aria-hidden="true" />
+              <RailTooltip label="Gói cước & VietQR" />
             </Link>
             <button
               type="button"
               aria-label="Hỗ trợ"
-              title="Hỗ trợ"
               onClick={() => setModal("help")}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-canvas cursor-pointer"
+              className="group relative grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink transition-colors hover:bg-canvas active:scale-95 cursor-pointer"
             >
-              <CircleHelp className="h-[19px] w-[19px]" strokeWidth={1.65} aria-hidden="true" />
+              <CircleHelp className="h-[19px] w-[19px] transition-transform duration-200 group-hover:scale-110" strokeWidth={1.65} aria-hidden="true" />
+              <RailTooltip label="Hướng dẫn Socratic" />
             </button>
             <button
               type="button"
               aria-label="Tài khoản và đăng xuất"
-              title={user ? `${user.full_name} · ${getRoleLabel(user.role)}` : "Tài khoản"}
               onClick={() => setModal("account")}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-mint text-xs font-bold text-moss transition-colors hover:bg-[#d5e3cc] cursor-pointer"
+              className="group relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-mint text-xs font-bold text-moss transition-all duration-150 hover:scale-105 hover:bg-[#d5e3cc] active:scale-95 cursor-pointer"
             >
               {getInitials(user?.full_name)}
+              <RailTooltip
+                label={
+                  user
+                    ? `${user.full_name} · ${getRoleLabel(user.role)}`
+                    : "Tài khoản"
+                }
+              />
             </button>
           </div>
         </aside>

@@ -118,6 +118,270 @@
   }
 }
 
+/* Warm Organic Spotlight Card (0 React re-render, GPU-only) */
+.vv-spotlight::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 240ms ease;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    var(--spotlight-color, rgba(59, 82, 57, 0.085)),
+    transparent 70%
+  );
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .vv-spotlight:hover::before {
+    opacity: 1;
+  }
+}
+
+/* Subtle Warm Moss Border Beam (slow 9s loop, GPU-composited) */
+@keyframes vv-beam-spin {
+  from {
+    transform: translate(-50%, -50%) rotate(0deg);
+  }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+.vv-border-beam {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1.5px;
+  pointer-events: none;
+  overflow: hidden;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  z-index: 2;
+}
+
+.vv-border-beam::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 220%;
+  aspect-ratio: 1;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 290deg,
+    rgba(59, 82, 57, 0.55) 330deg,
+    rgba(131, 165, 121, 0.85) 352deg,
+    transparent 360deg
+  );
+  animation: vv-beam-spin 9s linear infinite;
+}
+
+/* Ambient Horizontal Marquee (pause on hover, smooth 36s loop) */
+@keyframes vv-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.vv-marquee-mask {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 7%,
+    #000 93%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 7%,
+    #000 93%,
+    transparent 100%
+  );
+}
+
+.vv-marquee-track {
+  animation: vv-marquee 38s linear infinite;
+  will-change: transform;
+}
+
+.vv-marquee-mask:hover .vv-marquee-track {
+  animation-play-state: paused;
+}
+
+/* Ambient Slow Drift & Orbit & Radar Pulse */
+@keyframes vv-float-slow {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.vv-float-slow {
+  animation: vv-float-slow 4.6s ease-in-out infinite;
+}
+
+@keyframes vv-orbit-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.vv-orbit-slow {
+  transform-origin: 484px 338px;
+  animation: vv-orbit-slow 60s linear infinite;
+}
+
+@keyframes vv-radar-pulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.65;
+  }
+  75%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+.vv-radar-dot {
+  position: relative;
+}
+
+.vv-radar-dot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  background-color: currentColor;
+  animation: vv-radar-pulse 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+/* Animated Flow Connector Light on 4-Step Pipeline */
+@keyframes vv-flow-light {
+  0% {
+    transform: translateX(-10%);
+    opacity: 0;
+  }
+  12%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(1050%);
+    opacity: 0;
+  }
+}
+
+.vv-flow-dot {
+  animation: vv-flow-light 5.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Live Waveform Bar Dance (VivaRoom TTS / Mic) */
+@keyframes vv-wave-dance {
+  0%,
+  100% {
+    transform: scaleY(0.55);
+  }
+  50% {
+    transform: scaleY(1.22);
+  }
+}
+
+@keyframes vv-wave-idle {
+  0%,
+  100% {
+    transform: scaleY(0.92);
+  }
+  50% {
+    transform: scaleY(1.06);
+  }
+}
+
+.vv-wave-bar-active {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vv-wave-dance 0.85s ease-in-out infinite;
+}
+
+.vv-wave-bar-idle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: vv-wave-idle 3.2s ease-in-out infinite;
+}
+
+/* Subtle Button Sheen on Hover */
+.vv-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.vv-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 80%
+  );
+  transform: translateX(-160%);
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) {
+  .vv-sheen:hover::after {
+    transform: translateX(260%);
+  }
+}
+
+/* Paper Sheen for Public Proof Certificate (auto-hidden in print) */
+.vv-paper-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 280ms ease;
+  background: radial-gradient(
+    520px circle at var(--mx, 50%) var(--my, 30%),
+    rgba(255, 255, 255, 0.42),
+    rgba(227, 236, 221, 0.14) 38%,
+    transparent 70%
+  );
+  z-index: 5;
+}
+
+@media (hover: hover) {
+  .vv-paper-sheen:hover::after {
+    opacity: 1;
+  }
+}
+
+@media print {
+  .vv-paper-sheen::after,
+  .vv-border-beam {
+    display: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

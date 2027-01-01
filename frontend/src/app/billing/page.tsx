@@ -17,6 +17,7 @@ import {
 } from "@/components/billing/CheckoutQrModal";
 import { AppShell } from "@/components/layout/AppShell";
 import { PublicHeader } from "@/components/layout/PublicHeader";
+import { SpotlightCard } from "@/components/motion";
 import {
   Alert,
   Badge,
@@ -172,21 +173,30 @@ export default function BillingPage() {
                 ? School
                 : Building2;
             const highlighted = idx % 2 === 1;
+            const spotTone =
+              plan.segment === "b2c_student"
+                ? ("sky" as const)
+                : plan.segment === "b2b_edu"
+                ? ("mint" as const)
+                : ("moss" as const);
             return (
-              <article
+              <SpotlightCard
                 key={plan.id}
+                tone={spotTone}
+                beam={highlighted}
                 className={cn(
-                  "flex flex-col justify-between rounded-[24px] border p-6 sm:p-7",
+                  "rounded-[24px] border p-6 sm:p-7",
                   highlighted
                     ? "border-[#c9d5c2] bg-[#edf1e8]"
                     : "border-line bg-paper"
                 )}
               >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="grid h-12 w-12 place-items-center rounded-2xl bg-mint text-moss">
-                      <Icon className="h-5 w-5" aria-hidden="true" />
-                    </span>
+                <article className="flex h-full flex-col justify-between">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="grid h-12 w-12 place-items-center rounded-2xl bg-mint text-moss transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
+                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      </span>
                     <Badge
                       tone={plan.segment === "b2c_student" ? "sky" : "mint"}
                     >
@@ -250,14 +260,15 @@ export default function BillingPage() {
 
                 <Button
                   variant={highlighted ? "primary" : "secondary"}
-                  className="mt-6 w-full"
+                  className={cn("mt-6 w-full", highlighted && "vv-sheen")}
                   loading={creatingPlanId === plan.id}
                   onClick={() => void handleCheckout(plan.id)}
                 >
                   <QrCode className="h-4 w-4" aria-hidden="true" />
                   {user ? "Tạo mã VietQR thanh toán" : "Đăng nhập để đăng ký"}
                 </Button>
-              </article>
+                </article>
+              </SpotlightCard>
             );
           })}
         </div>

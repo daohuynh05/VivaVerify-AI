@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import * as m from "motion/react-m";
+import { WARM_SPRING } from "@/components/motion";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -187,7 +189,18 @@ export default function PublicProofCardPage() {
         ) : (
           <article
             aria-labelledby="certificate-title"
-            className="overflow-hidden rounded-[24px] border border-line bg-paper shadow-[0_18px_40px_-36px_rgba(51,54,41,0.45)] print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none"
+            onMouseMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              e.currentTarget.style.setProperty(
+                "--mx",
+                `${e.clientX - rect.left}px`
+              );
+              e.currentTarget.style.setProperty(
+                "--my",
+                `${e.clientY - rect.top}px`
+              );
+            }}
+            className="vv-paper-sheen relative overflow-hidden rounded-[24px] border border-line bg-paper shadow-[0_18px_40px_-36px_rgba(51,54,41,0.45)] print:overflow-visible print:rounded-none print:border-0 print:bg-white print:shadow-none"
           >
             {/* Masthead matching proof.png 1:1 */}
             <header className="relative isolate border-b border-line bg-[#f4f1e8] px-5 pt-6 pb-5 sm:px-8 sm:pt-7 sm:pb-7 lg:px-9 print:bg-white print:px-4 print:py-3">
@@ -209,7 +222,13 @@ export default function PublicProofCardPage() {
 
               <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
                 <div className="flex items-center gap-3.5 sm:gap-4">
-                  <CertificateSeal />
+                  <m.div
+                    initial={{ scale: 1.15, rotate: -8, opacity: 0.7 }}
+                    animate={{ scale: 1, rotate: 0, opacity: 1 }}
+                    transition={WARM_SPRING}
+                  >
+                    <CertificateSeal />
+                  </m.div>
                   <div>
                     <p className="text-xs font-bold tracking-[0.12em] text-moss">
                       VIVAVERIFY AI

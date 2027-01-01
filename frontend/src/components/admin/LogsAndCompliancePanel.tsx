@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ShieldAlert, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Modal } from "@/components/ui";
+import { HoldToConfirmButton } from "@/components/motion";
 import { formatDateVi, formatVnd } from "@/lib/api";
 import type { AIUsageLogItem, AuditLogItem } from "@/types";
 
@@ -138,13 +139,17 @@ export function LogsAndCompliancePanel({
         title="Xác nhận xóa dữ liệu thô quá hạn"
         description="Thao tác này sẽ thay thế toàn bộ document_text của các phiên quá hạn lưu trữ theo NĐ 13/2023/NĐ-CP và không thể hoàn tác."
       >
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
           <Button variant="secondary" onClick={() => setConfirmOpen(false)}>
             Hủy
           </Button>
-          <Button variant="danger" loading={purging} onClick={() => void handleConfirmPurge()}>
-            Xác nhận thực thi
-          </Button>
+          <HoldToConfirmButton
+            loading={purging}
+            holdMs={1200}
+            label="Giữ 1.2s để xác nhận xóa"
+            holdingLabel="Đang giữ để thực thi..."
+            onConfirm={handleConfirmPurge}
+          />
         </div>
       </Modal>
     </div>
